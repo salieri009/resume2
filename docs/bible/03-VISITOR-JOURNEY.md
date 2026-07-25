@@ -13,7 +13,7 @@ breath, nothing happens. That breath matters: it is the pause of a drafter
 squaring up to a fresh sheet, and it tells the visitor the pace of this
 place before a single element appears. In the corners, almost too small to
 notice, the stamps fade in — `SITE 009`, `SALIERI`, `ORTHOGRAPHIC MODE`,
-`REVISION A` — the way a title block is already printed on the sheet before
+`REVISION B` — the way a title block is already printed on the sheet before
 the first line is drawn.
 
 ## The Boot — Ink, then Mass
@@ -27,11 +27,13 @@ tool made ceremonial: the visitor watches the exact gesture every drawing
 begins with, at a speed slow enough to savor and fast enough to promise
 this site respects their time.
 
-The moment the stroke closes its loop, the drawing stands up. The footprint
-extrudes — ground slab first as a plinth of concrete, then the four walls
-rising together, the resin plate lifting through them, the aluminum columns
-landing 0.4 meters inside the corners, the glass curtain condensing across
-the south face, the roof plate settling last like a lid checked twice. The
+The moment the stroke closes its loop, the drawing stands up — and it is
+built, not inflated. The twelve aluminum columns climb together out of the
+foundation, and each of the eight plates lands as the frame passes its
+level: B2, B1, the lobby, the timeline, the two laboratory floors, the
+archive, the roof. The cladding goes on last, over the final tenth — the
+curtain, its glazing bars, the rib piers, the crown. The visitor has read
+the whole program map before the building has finished standing up. The
 whole raising takes 1.8 seconds on the site's single ease — fast out of the
 ground, gently decelerating into place, no bounce, no overshoot; a
 building, not a jack-in-the-box. Then 0.35 seconds of stillness, held on
@@ -88,7 +90,7 @@ The floor rail is the visitor's key plan: floors stacked in section order —
 R at the top, L4, L2·L3, L1, L0, then B1, B2 below — each labeled with its
 code and program. Choosing a floor is choosing a drawing: the camera dollies
 to that floor's station, and floors that are not yet built (this is a
-working site; `REVISION A` promises revisions) are listed but disabled,
+working site; `REVISION B` promises revisions) are listed but disabled,
 their labels at half strength — honest scaffolding, never hidden. When a
 floor holds several rooms, its rooms unfold beneath it in the rail as
 A-series tags, and the hover language is everywhere the same: crosshair

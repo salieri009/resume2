@@ -71,6 +71,8 @@ infinite paper sheet, never a photoreal city.
 
 - The public site shows **GPA / WAM / 144 CP / Complete only — the student number is never displayed.**
 - The **RÉSUMÉ** control prints the R-series résumé sheets; figures come from the UTS Online Student Record.
-- The scene uses no photoreal shadows: presence is drawn — edge ink, on-surface engraving, and authored
-  shadow/ground planes only.
+- Presence is drawn — edge ink, on-surface engraving, and authored shadow/ground planes. The one
+  exception is the shell's key light, which casts a real shadow: a 24 m section throws twelve metres
+  across the sheet and no painted plane can say that. Everything the rooms exhibit keeps its authored
+  shadow. No postprocessing, no environment maps, no second caster.
 - Deployed on Vercel.

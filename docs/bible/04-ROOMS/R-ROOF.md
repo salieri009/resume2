@@ -48,7 +48,7 @@ infrastructure. Then the four ways in, ruled as a short schedule: the
 email address, the GitHub, the LinkedIn, the blog — each line a door
 (signal underline on hover, leader note `ROOM · R · OBS`), each address
 engraved in full because a plaque does not hide its text behind icons. At
-the plate's foot, in the smallest stamp on the roof: `REVISION A · END OF
+the plate's foot, in the smallest stamp on the roof: `REVISION B · END OF
 SET` — the drawing set's last sheet, signed.
 
 There is nothing else on the roof. No form, no availability badge, no
@@ -97,7 +97,7 @@ ends where the spatial visitor ends: at the name and the ways to reach it.
 | Invitation | `STRINGS[lang].contactTitle` (`src/data/strings.ts`) |
 | Intent line | `STRINGS[lang].contactSub` |
 | The four doors | `LINKS.email`, `LINKS.github`, `LINKS.linkedin`, `LINKS.blog` (`src/data/profile.ts`) |
-| Closing stamp | fixed site copy — `REVISION A · END OF SET` |
+| Closing stamp | fixed site copy — `REVISION B · END OF SET` |
 | Leader note | `FLOORS` R room tag (`OBS`) |
 
 ## Critique

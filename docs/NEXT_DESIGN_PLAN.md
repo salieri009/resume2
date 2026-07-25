@@ -1,5 +1,19 @@
 # 다음 설계 계획 — 도면집 v2
 
+> **⚠️ ARCHIVED (2026-07-26). 이 문서는 더 이상 존재하지 않는 앱을 서술한다.**
+>
+> 여기 등장하는 작업 대상 파일은 전부 사라졌다 — `HeroAxono.tsx`,
+> `ProjectDetail.tsx`, `DrawingCursor.tsx`, `src/App.tsx`,
+> `src/three/voyage/palette.ts`, `water.ts`. 살아남은 것은 인쇄 세트뿐이다
+> (`AXONO_LAYERS`, `SectionDiagram.tsx`, `sectionNotes.ts`, `PrintSet.tsx`).
+> 현재의 사이트는 SITE 009 — `docs/ARCHITECTURE_OF_SOFTWARE.md`와
+> `docs/bible/`가 유일한 진실이다.
+>
+> 이 문서가 유일한 기록이던 **살아 있는 제약 두 건은 이미 이관했다:**
+> `DOC` → `RÉSUMÉ` 개명은 바이블 07장으로, `three` 업그레이드 금지 사유(그리고
+> 그 사유가 소멸했다는 사실)는 09장 §7로. 이관이 끝났으므로 아래는 이력으로만
+> 읽는다.
+>
 > 작성: 2026-07-16. 도면집(drawing set) 1차 개편(토큰/히어로/CJK/시트 인덱스/모바일 axono/카드 도면/전환) 완료 직후.
 > 전제: 1차 개편이 육안 확인·커밋된 상태에서 시작한다.
 

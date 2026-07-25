@@ -60,12 +60,12 @@ Every wave ships: scene block(s) + station(s) + SpecPanel/panel bindings + `SHIP
 - L4: drawer mechanism (0.4 s hand's-width slide, one-open-at-a-time in context state), embossed seals (geometry or normal-faked relief — visual test decides), credential documents via `getLocalizedCredentials`; library desk + `LINKS.blog` door; the westward pan.
 - R: fog-by-absence (grid fade already exists — extend fade curve with height so no grid is visible at the roof station), identity plate with engraved schedule (`LINKS`, `contactTitle`, `contactSub`), `END OF SET` stamp.
 - Exit teardown (03): the five-register undraw (material → massing → wireframe → blueprint → line → void, ~4 s, stamps last) as a GSAP master timeline over shared material/line-weight uniforms; triggered from the roof's farewell; reduced motion cuts to void + a closing plate.
-- Sound: none. REVISION A ships silent per Chapter 08.
+- Sound: none. REVISION B ships silent per Chapter 08.
 
 ## 4 · Performance budget
 
 - `frameloop="demand"`; zero renders at rest is the norm, and any idle animation is a bug by doctrine before it is a cost.
-- Geometry: boxes, planes, and `Line` — no imported meshes, no postprocessing, no environment maps, no real-time shadow maps. Aluminum's sheen comes from `meshStandardMaterial` under the fixed rig, capped metalness per Chapter 06.
+- Geometry: boxes, planes, and `Line` — no imported meshes, no postprocessing, no environment maps. *(Revision B: exactly one real-time shadow map, on the key light, for the shell alone — §2 carries the amendment and the reasoning. This clause used to forbid it and contradicted its own chapter.)* Aluminum's sheen comes from `meshStandardMaterial` under the fixed rig, capped metalness per Chapter 06.
 - Instancing where count > ~10 (farm tray, grid lines already batched by drei `Line` segments — consolidate the 42-line grid into one `Line` with segment breaks if draw calls ever matter).
 - Text in scene via `<CaptionPlate>` (HTML-projected) — avoid SDF text geometry unless captions must occlude; revisit only if a visual test fails.
 - Budget check per wave: scene renders clean on integrated graphics at 1280×800; travel tweens hold 60 fps; resting frame renders 0 fps.
@@ -87,6 +87,6 @@ Every wave ships: scene block(s) + station(s) + SpecPanel/panel bindings + `SHIP
 
 ## 7 · Out of scope / standing cautions
 
-- Old site components (`src/App.tsx` tree) stay untouched; `PrintSet` remains the print drawer's engine. Do not rename `--c-accent`/`--c-bg` (voyage palette reads them); do not upgrade `three` (voyage water shader chunk matching).
+- `PrintSet` remains the print drawer's engine. *(Revision B.1: the rest of this line named the old scrolling site — `src/App.tsx`, `src/three/voyage/palette.ts`, `water.ts` — and none of those files exist any more. The two cautions it carried are recorded here because `docs/NEXT_DESIGN_PLAN.md`, which was their only other home, is an archived plan for that dead application. **`--c-accent`/`--c-bg` may now be renamed** — nothing reads them through `getComputedStyle`. **`three` may now be upgraded** — the reason not to was a water shader that matched renderer chunk strings, and that shader is gone. Upgrade on its own merits, with the shadow rig and `LineMaterial`'s two `onBeforeCompile` hooks as the things to re-verify.)*
 - No new dependencies without a fidelity reason stated against a bible chapter.
 - `manifest` fields in `PROJECTS` serve print/old views; the building does not use them — do not "find a home" for them.

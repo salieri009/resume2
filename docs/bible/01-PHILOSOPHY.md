@@ -107,7 +107,7 @@ the first one: silence, now furnished with memory.
 **SALIERI** is the call sign — painted small, like a name on a bow or a
 title block, never inflated into a logotype. **SITE 009** is the address:
 this is the ninth site the author has worked, and the numbering implies the
-others without a word of boast. **REVISION A** stamps every sheet: the
+others without a word of boast. **REVISION B** stamps every sheet: the
 honesty of a document that expects to be revised, the opposite of a landing
 page that pretends to be final. The printed drawing set (the R-series résumé
 sheets) is not an appendix to this building — it is the same document in its
@@ -116,7 +116,7 @@ building lying back down onto paper. One identity, two projections.
 
 The voice of every label in the building follows from this: micro, uppercase,
 set like the text in a title block — `SITE 009` · `SALIERI` ·
-`ORTHOGRAPHIC MODE` · `REVISION A`. The brand never speaks in slogans. It
+`ORTHOGRAPHIC MODE` · `REVISION B`. The brand never speaks in slogans. It
 speaks in stamps.
 
 ## What This Is Not

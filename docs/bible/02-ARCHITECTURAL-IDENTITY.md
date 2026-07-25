@@ -65,7 +65,14 @@ hotspot, and it never mirrors. The columns are the only members that
 touch both the ground and the roof, and that continuity is visible.
 
 **Curtain.** The south face opens with a glass curtain, 55 percent of the
-facade's width, 70 percent of its height, seated on the ground slab. The
+facade's width, roughly 70 percent of its height, seated on the ground
+slab. *(Revision B.1: it runs the lobby floor to the third floor's
+ceiling — 74.5 % — and stops one storey short of the top on purpose. L4
+is the archive, and an archive is a vault: it closes, solid on all four
+faces. That gives the section the base / shaft / vault / crown it was
+missing, out of the program rather than out of decoration — "evidence
+accumulates floor by floor until only identity is left", and the last
+floor of evidence is the one that shuts.)* The
 glass is cool blue-gray, roughly a third opaque — present as a plane, honest
 as a material, never a frosted blur. It is the invitation: the one face of
 the building that lets the lobby's light out onto the paper.
@@ -89,7 +96,7 @@ Annotation follows drawing-office convention without exception. Labels are
 micro, uppercase, tracked wide, set in the graphite of the line they
 describe: room tags in the A-series (`A-101 · CROWD`), floor codes
 (`L0`–`L4`, `B1`, `B2`, `R`), and the corner stamps (`SITE 009`, `SALIERI`,
-`ORTHOGRAPHIC MODE`, `REVISION A`) that sit at the sheet's edges like a
+`ORTHOGRAPHIC MODE`, `REVISION B`) that sit at the sheet's edges like a
 title block that never left the page. Dimension strings — thin extension
 lines, ticks, a centered figure — may appear when a hover asks a spatial
 question, and the rare emphatic note may be drawn in `--blueprint`
@@ -130,8 +137,11 @@ differ in a building with one sun.
 
 The building reads at 1:100 — the scale of the working model on the studio
 table. The visitor's eye is a drone's eye over a maquette: close enough to
-read a 12-millimeter shadow gap, far enough to take the whole massing in
-one orthographic frame. Nothing is sized for a human hand, because no human
+read a 50-millimeter shadow gap, far enough to take the whole massing in
+one orthographic frame. *(Revision B: the reveal was specified at 12 mm
+for a 3.4 m box. At 24 m it is 50 mm — the same *reading* at the scale
+that now has to carry it, and the figure the shadow bias is tuned not to
+erase.)* Nothing is sized for a human hand, because no human
 hand enters the frame; everything is sized for the *reading* of structure,
 which is why members are thin, reveals are sharp, and labels are small but
 crisp.

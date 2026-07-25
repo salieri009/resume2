@@ -65,7 +65,7 @@ stacks, and no interaction ever spawns a second thing to dismiss.
 ## Sound
 
 SITE 009 ships silent, and the silence is a decision, not an absence: the
-site opens on *no sound* by constitutional order, and REVISION A keeps
+site opens on *no sound* by constitutional order, and REVISION B keeps
 that state throughout. Silence is the acoustic form of the paper void —
 the room tone of a drawing office after hours — and against it, the
 visitor's own environment becomes the soundtrack, which is the most
