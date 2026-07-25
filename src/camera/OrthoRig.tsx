@@ -3,7 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import type { RoomId } from '../building/program';
+import type { FloorId, RoomId } from '../building/program';
+import { anchorPosition, LAB_ANCHORS } from '../scene/anchors';
+import { floorY, TOWER_MAX, TOWER_MIN } from '../scene/datum';
 import { DUR, EASE_SITE } from '../scene/motion';
 import { TIMELINE_STOPS } from '../scene/timelineStops';
 
@@ -26,31 +28,92 @@ interface Station {
   position: [number, number, number];
   lookAt: [number, number, number];
   /**
-   * Fixed px-per-metre. Correct for a detail station, where the subject is one
-   * exhibit of constant size and the frame should simply hold it at a readable
-   * scale on any screen.
+   * Metres of world the frame contains, vertically — the whole scale of every
+   * station, with no px-per-metre anywhere.
+   *
+   * Bible 05 opens by fixing the projection at "a half-height of twelve
+   * world-meters", i.e. a frame measured in the building's own units. drei's
+   * orthographic frustum is pixel-based instead (`visible world height =
+   * viewport height in px / zoom`), so a station stated as a zoom is a station
+   * whose composition changes with the window: at 600 px the crowd bench held
+   * 2.14 m of world and at 1080 px it held 3.86. Whole-tower stations were
+   * converted first because there cropping is fatal; the detail stations kept
+   * fixed zooms until this pass, which meant ten of thirteen drawings were
+   * still viewport-dependent. Resolved against the live viewport at travel time.
    */
-  zoom?: number;
-  /**
-   * Metres of world the frame must contain, vertically. Correct for a station
-   * whose subject is the whole tower, because drei's orthographic frustum is
-   * pixel-based — `visible world height = viewport height in px / zoom` — so a
-   * fixed zoom composed at one viewport crops the building at a shorter one and
-   * has no way to recover. Resolved to a zoom at travel time against the live
-   * viewport. Takes precedence over `zoom`.
-   */
-  fitHeight?: number;
+  fitHeight: number;
 }
+
+/**
+ * The intimate zoom, in metres of frame. Bible 05 lists coordinates as nominal
+ * and adjustable, then names what is *not*: "the **relationships** are law:
+ * labs share the intimate zoom; mirrored labs mirror; EPHEMERAL alone is
+ * frontal; descent stations sit low and oblique; TIMELINE and ROOF are the two
+ * civic frontal views."
+ *
+ * Revision B recomposed each laboratory individually and broke the first two —
+ * five different scales (280/230/260/300/270 px per metre) and a mirror that
+ * mirrored in no axis. One number restores the law, and it is a *metre* figure
+ * rather than a zoom because of `fitHeight` below.
+ */
+const LAB_FIT = 3.4;
+
+/**
+ * A station composed on one exhibit: its subject's world position from
+ * `anchors.ts` + `datum.ts`, a lift to the height the eye should hold, and the
+ * camera's offset from that point.
+ *
+ * This is what the old comment claimed and the old code did not do — every
+ * station was a hand-computed literal, and `OrthoRig` did not import `datum.ts`
+ * at all. Move a storey and thirteen cameras aimed at the wrong floor while the
+ * comment insisted they could not.
+ */
+function atExhibit(
+  room: RoomId,
+  lift: number,
+  offset: [number, number, number],
+  fitHeight = LAB_FIT,
+): Station {
+  const anchor = LAB_ANCHORS[room];
+  const [x, y, z] = anchor ? anchorPosition(anchor) : [0, 0, 0];
+  const lookAt: [number, number, number] = [x, y + lift, z];
+  return {
+    position: [lookAt[0] + offset[0], lookAt[1] + offset[1], lookAt[2] + offset[2]],
+    lookAt,
+    fitHeight,
+  };
+}
+
+/** A station composed on a floor rather than on a single exhibit. */
+function atLevel(
+  level: FloorId,
+  lift: number,
+  offset: [number, number, number],
+  fitHeight: number,
+): Station {
+  const lookAt: [number, number, number] = [0, floorY(level) + lift, 0];
+  return {
+    position: [lookAt[0] + offset[0], lookAt[1] + offset[1], lookAt[2] + offset[2]],
+    lookAt,
+    fitHeight,
+  };
+}
+
+/** The mass's vertical centre — what a whole-tower station looks at. */
+const TOWER_MID = (TOWER_MIN + TOWER_MAX) / 2;
+
+/**
+ * Stations that sit on one floor and read sideways from each other. Moving
+ * between two of them is a lateral pan (1.1 s), not a threshold (1.35 s) —
+ * the visitor is turning their head, not entering anywhere.
+ */
+const LATERAL = new Set<ViewPreset>(['archive', 'library']);
 
 /**
  * The station canon (bible 05). Revision B recomposed every one of them: the
  * building went from a 3.4 m box to a 24.1 m section, and all thirteen stations
  * had been aimed inside the old box — every `lookAt` sat between y = 0.95 and
  * 4.1, which is now the lobby's ankles.
- *
- * Detail stations are stated as their subject's world position, which is
- * `floorY(level)` from `datum.ts` plus the exhibit's floor-local offset from
- * `anchors.ts` — so a storey height can move and the camera follows.
  */
 const PRESETS: Record<ViewPreset, Station> = {
   // The maquette whole. 29 m of frame holds the tower's on-screen vertical
@@ -67,32 +130,39 @@ const PRESETS: Record<ViewPreset, Station> = {
   // shadow-casting light that no whole-tower station could see. At 79° the
   // throw clears the mass and lands on open paper, and the near-frontal read
   // gives the curtain wall its mullion grid instead of a foreshortened veil.
-  boot: { position: [4.9, 22, 25.0], lookAt: [0, 5.5, 0], fitHeight: 29 },
+  //
+  // Boot is pulled back from 29 m of frame to 38. At 29 it framed the tower at
+  // almost exactly the lobby's 30, so the site's signature first move — the one
+  // gesture the whole opening is built on — was a 3 % change of scale, i.e. a
+  // still frame. 38 → 30 restores the 1.29× dolly bible 05 specified as 28 → 36.
+  boot: { position: [4.9, 22, 25.0], lookAt: [0, TOWER_MID, 0], fitHeight: 38 },
   // The reading distance, and the cut the whole rebuild is judged on. Dropped
   // from the old ~35° elevation to 29.5° so the section reads *tall* rather
-  // than looked-down-upon, and aimed above the mass centroid (5.55) so the
-  // building sits in the lower two-thirds with sky above it. In parallel
-  // projection there is no convergence to borrow monumentality from — it has to
-  // come from where the mass sits in the frame.
-  lobby: { position: [4.0, 12, 20.8], lookAt: [0, 6.8, 0], fitHeight: 30 },
-  // Laboratory stations (bible 05 relationships preserved: iotbay mirrors
-  // crowd across the short axis, farm/gundam raised diagonals, ephemeral the
-  // one frontal presentation). L2 exhibits stand at y = 7.0, L3 at y = 10.1.
-  crowd: { position: [2.65, 10.95, 7.15], lookAt: [-1.85, 7.7, -0.55], zoom: 280 },
-  iotbay: { position: [-2.85, 10.45, 5.65], lookAt: [1.65, 7.5, 0.5], zoom: 230 },
-  farm: { position: [4.1, 14.1, 6.5], lookAt: [-0.4, 10.9, -1.0], zoom: 260 },
-  gundam: { position: [-6.9, 14.1, 6.4], lookAt: [-2.6, 10.85, -1.0], zoom: 300 },
-  ephemeral: { position: [2.2, 12.9, 7.2], lookAt: [2.2, 10.9, -1.0], zoom: 270 },
+  // than looked-down-upon, and aimed above the mass centroid so the building
+  // sits in the lower two-thirds with sky above it. In parallel projection
+  // there is no convergence to borrow monumentality from — it has to come from
+  // where the mass sits in the frame.
+  lobby: { position: [4.0, 12, 20.8], lookAt: [0, TOWER_MID + 1.25, 0], fitHeight: 30 },
+  // The laboratories: one shared scale, and the mirrored pairs mirrored — the
+  // camera offsets are reflections in x, which is the axis the building is
+  // mirrored about. Crowd stands west and iotbay east on L2; gundam west and
+  // farm centre on L3; ephemeral is the one frontal presentation.
+  crowd: atExhibit('crowd', 0.6, [4.5, 3.25, 7.7]),
+  iotbay: atExhibit('iotbay', 0.6, [-4.5, 3.25, 7.7]),
+  gundam: atExhibit('gundam', 0.75, [-4.5, 3.2, 7.5]),
+  farm: atExhibit('farm', 0.75, [4.5, 3.2, 7.5]),
+  ephemeral: atExhibit('ephemeral', 0.8, [0, 2.0, 8.2]),
   // The one frontal hall — subStop pans it in hard stops (bible 05).
-  timeline: { position: [0, 7.08, 14], lookAt: [0, 4.83, 0], zoom: 240 },
+  timeline: atLevel('L1', 0.83, [0, 2.25, 14], 3.75),
   // Below grade, into the permanently opened poché. Sits above the cut sheet,
-  // looking down into the excavation rather than under the paper.
-  core: { position: [8, 0.3, 8], lookAt: [0, -2.2, -0.5], zoom: 105 },
+  // looking down into the excavation rather than under the paper. The lift is
+  // the gauge line the room fixes at reading height (bible B1).
+  core: atLevel('B1', 1.2, [8, 2.5, 8.2], 8.6),
   // Deeper still — twice-diminished light, one aisle.
-  server: { position: [6.0, -5.8, 6.0], lookAt: [-0.2, -5.7, -1.2], zoom: 165 },
+  server: atLevel('B2', 0.7, [6.2, -0.1, 7.2], 5.45),
   // The records floor, and its one pan west to the reading desk.
-  archive: { position: [4.5, 16.0, 7.0], lookAt: [0.4, 13.85, -0.5], zoom: 240 },
-  library: { position: [2.5, 15.7, 7.0], lookAt: [-1.7, 13.6, 0.7], zoom: 290 },
+  archive: atLevel('L4', 0.65, [4.1, 2.15, 7.5], 3.75),
+  library: atLevel('L4', 0.4, [4.2, 2.1, 6.3], 3.1),
   // High frontal, and the one station composed on a single object: "the
   // building's massing holds the frame's lower third; above and around it,
   // unbroken white… the eye falls to the plate because it is the only thing
@@ -104,13 +174,12 @@ const PRESETS: Record<ViewPreset, Station> = {
   // which is the difference between a plaque and a stray card. Elevation is
   // 23.8°, low enough that the crown ring reads as a frame around the plate
   // rather than a cage seen from above.
-  roof: { position: [0, 22, 9.5], lookAt: [0, 17.8, 0], fitHeight: 5.8 },
+  roof: atLevel('R', 1.6, [0, 4.2, 9.5], 5.8),
 };
 
 /** Resolve a station's zoom against the live viewport (see `fitHeight`). */
 function stationZoom(s: Station, viewportH: number): number {
-  if (s.fitHeight) return viewportH / s.fitHeight;
-  return s.zoom ?? 55;
+  return viewportH / s.fitHeight;
 }
 
 /**
@@ -138,7 +207,15 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
   const camRef = useRef<THREE.OrthographicCamera>(null);
   const look = useRef(new THREE.Vector3(...PRESETS.boot.lookAt));
   const prevPreset = useRef<ViewPreset>('boot');
-  const { size, invalidate } = useThree();
+  /* Selectors, not the whole store — the rig used to re-render on every R3F
+     state change. */
+  const viewportH = useThree((s) => s.size.height);
+  const invalidate = useThree((s) => s.invalidate);
+  /* The tween reads the height at the moment it starts; resizing must not be a
+     reason to restart a station move (see the resize effect below). */
+  const heightRef = useRef(viewportH);
+  heightRef.current = viewportH;
+  const tweening = useRef(false);
 
   useEffect(() => {
     const cam = camRef.current;
@@ -149,12 +226,14 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
     const target = {
       position: [base.position[0] + stopX, base.position[1], base.position[2]] as const,
       lookAt: [base.lookAt[0] + stopX, base.lookAt[1], base.lookAt[2]] as const,
-      zoom: stationZoom(base, size.height),
+      zoom: stationZoom(base, heightRef.current),
     };
-    // Frustum stays drei's pixel-based default (left/right/top/bottom from
-    // viewport size). Detail stations are calibrated in px-per-metre against
-    // it; whole-tower stations resolve their zoom from `fitHeight` here, which
-    // is why `size` has to stay in this effect's dependency list.
+    // Frustum stays drei's pixel-based default (left/right/top/bottom from the
+    // viewport), and every station resolves its zoom from `fitHeight` against
+    // that. The height is read through a ref rather than a dependency: with
+    // `size` in the deps, dragging a window edge killed and restarted the
+    // 1.1–1.6 s station tween on every resize event, so a slow drag produced a
+    // continuous stream of aborted moves. Resize is handled on its own below.
 
     if (reducedMotion) {
       cam.position.set(...target.position);
@@ -183,13 +262,18 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       lx: target.lookAt[0],
       ly: target.lookAt[1],
       lz: target.lookAt[2],
-      // A stop hop inside the same room reads sideways (civic); entering a
-      // room crosses a threshold; the roof ascent is the journey's longest
-      // single move (bible 05's duration menu).
+      // Bible 05's duration menu, chosen by the move's meaning. A stop hop
+      // inside the same room reads sideways; so does the one westward pan
+      // between the archive and the library, which was costing a doorway
+      // (1.35 s) purely because it happens to be a preset change. Entering a
+      // room crosses a threshold; the roof ascent is the longest single move.
       duration:
         preset === 'roof'
           ? DUR.roofAscent
-          : preset === prevPreset.current || preset === 'boot' || preset === 'lobby'
+          : preset === prevPreset.current ||
+              preset === 'boot' ||
+              preset === 'lobby' ||
+              (LATERAL.has(preset) && LATERAL.has(prevPreset.current))
             ? DUR.civic
             : DUR.threshold,
       ease: EASE_SITE,
@@ -203,10 +287,30 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       },
     });
     prevPreset.current = preset;
+    tweening.current = true;
+    tween.eventCallback('onComplete', () => {
+      tweening.current = false;
+    });
     return () => {
+      tweening.current = false;
       tween.kill();
     };
-  }, [preset, reducedMotion, size.width, size.height, invalidate, subStop]);
+  }, [preset, reducedMotion, invalidate, subStop]);
+
+  /**
+   * Resize keeps the composition, not the pixel scale. `fitHeight` is metres of
+   * world, so a shorter window means a larger zoom for the same drawing; that
+   * is a direct assignment, never a move. Skipped mid-travel — the tween is
+   * already driving zoom, and the frame it lands on will be recomposed by the
+   * next resize anyway.
+   */
+  useEffect(() => {
+    const cam = camRef.current;
+    if (!cam || tweening.current) return;
+    cam.zoom = stationZoom(PRESETS[preset], viewportH);
+    cam.updateProjectionMatrix();
+    invalidate();
+  }, [viewportH, preset, invalidate]);
 
   useFrame(() => {
     const cam = camRef.current;
