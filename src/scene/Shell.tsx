@@ -9,6 +9,8 @@ import {
   COLUMN_XZ,
   FD,
   FW,
+  GRADE,
+  LEVEL,
   LEVELS,
   TOWER_MAX,
   TOWER_MIN,
@@ -84,13 +86,31 @@ function boxBetween(
   return g;
 }
 
-/** Merge and drop the parts — one mesh, one draw call, per level. */
+/**
+ * Merge and drop the parts — one mesh, one draw call, per level.
+ *
+ * `mergeGeometries` requires every input to agree about being indexed, and
+ * three's primitives do not: `BoxGeometry` is indexed, `ExtrudeGeometry` (which
+ * builds every plate carrying the atrium void) is not. Mixing them returns null
+ * with a console warning and the level silently disappears — which is exactly
+ * what welding an apron onto the lobby plate did. Normalising here means no
+ * call site has to know which primitive it is holding.
+ */
 function weld(parts: (THREE.BufferGeometry | null)[]): THREE.BufferGeometry | null {
   const solid = parts.filter((p): p is THREE.BufferGeometry => p !== null);
   if (!solid.length) return null;
   if (solid.length === 1) return solid[0];
-  const merged = mergeGeometries(solid);
-  solid.forEach((p) => p.dispose());
+  const mixed = solid.some((g) => g.index) && solid.some((g) => !g.index);
+  const ready = mixed
+    ? solid.map((g) => {
+        if (!g.index) return g;
+        const flat = g.toNonIndexed();
+        g.dispose();
+        return flat;
+      })
+    : solid;
+  const merged = mergeGeometries(ready);
+  ready.forEach((p) => p.dispose());
   return merged;
 }
 
@@ -200,7 +220,7 @@ interface FaceSpec {
   piers: [number, number][];
 }
 
-function faceSpecs(): FaceSpec[] {
+function faceSpecs(southOpen = true): FaceSpec[] {
   const hx = FW / 2;
   const hz = FD / 2;
   /* Walls sit *inside* the footprint line, so the outer face is the line the
@@ -221,14 +241,17 @@ function faceSpecs(): FaceSpec[] {
       id: 's',
       along: 'x',
       at: hz - WALL_T / 2,
-      /* The curtain's bay is left open at every level, not just the lobby:
+      /* The curtain's bay is open on every glazed level, not just the lobby:
          the atrium stands behind it, and the whole point of the slot is that
-         eight plate edges and unbroken structure read through one plane of
-         glass. Agent FACADE owns whatever fills it. */
-      runs: [
-        [-hx, -CURTAIN_HALF],
-        [CURTAIN_HALF, hx],
-      ],
+         the plate edges and unbroken structure read through one plane of
+         glass. `Facade` owns whatever fills it. The archive closes it — see
+         `wallGeometry`. */
+      runs: southOpen
+        ? [
+            [-hx, -CURTAIN_HALF],
+            [CURTAIN_HALF, hx],
+          ]
+        : [[-hx, hx]],
       piers: [
         [-hx, -hx + c],
         [hx - c, hx],
@@ -257,15 +280,42 @@ function faceSpecs(): FaceSpec[] {
   ];
 }
 
-/** The perimeter for one level, welded into a single buffer. */
+/**
+ * The perimeter for one level, welded into a single buffer.
+ *
+ * Not every level wears the same perimeter, and that is where the tower's
+ * hierarchy comes from. Bible 02 licenses it twice over: "any element that
+ * breaks module does so as an *event*, not an accident", and "**Ascent** is
+ * narrative — evidence accumulates floor by floor until only identity is left.
+ * **Descent** is candor — below the paper live the systems **with no facade**."
+ *
+ *   base   L0   a double-height lobby, the most open thing in the section
+ *   shaft  L1–L3  the regular glazed floors
+ *   vault  L4   the archive: no glass, a closed band, the last of the evidence
+ *   crown  R    no wall at all; the columns simply stand past the deck
+ *   below  B1–B2  no facade whatsoever — the frame naked in its own excavation
+ */
 function wallGeometry(id: FloorId, base: number): THREE.BufferGeometry | null {
   const head = ceilY(id);
-  /* The roof has nothing above it and Rams' chair deleted the parapet, so R
-     carries no wall at all — the columns simply stand past the deck. */
+  /* The roof has nothing above it and Rams' chair deleted the parapet. */
   if (head <= base + 1e-3) return null;
-  const band = Math.min(SPANDREL_MAX, (head - base) * SPANDREL_RATIO);
+  /* Descent is candor. Below grade there is no cladding to be candid *about* —
+     the slab edges and the twelve columns are the whole architecture, read
+     through the open cut. */
+  if (LEVEL[id].floorY < GRADE) return null;
+
+  /** The archive is a vault: solid on all four faces, no curtain bay. */
+  const vault = id === 'L4';
+  const ratio = vault
+    ? 1
+    : /* The lobby spends its height on openness — the base of a tower is the
+         one floor a visitor is invited into, and it is twice the storey. */
+      id === 'L0'
+      ? SPANDREL_RATIO * 0.6
+      : SPANDREL_RATIO;
+  const band = vault ? head - base : Math.min(SPANDREL_MAX, (head - base) * ratio);
   const parts: (THREE.BufferGeometry | null)[] = [];
-  for (const f of faceSpecs()) {
+  for (const f of faceSpecs(!vault)) {
     const put = (a: number, b: number, y0: number, y1: number) => {
       parts.push(
         f.along === 'x'
@@ -316,7 +366,27 @@ function buildTower(basementOpen: boolean): TowerGeometry {
        stops at the ground. From L0 up every plate carries the opening. */
     const belowGrade = lvl.floorY < 0;
     const hole = belowGrade ? null : lvl.id === 'L0' && basementOpen ? LOBBY_CUT : ATRIUM_RECT;
-    const g = slabGeometry(plate, lvl.floorY - lvl.slabT, lvl.floorY, hole);
+    let g = slabGeometry(plate, lvl.floorY - lvl.slabT, lvl.floorY, hole);
+    /* The threshold. `L0 · ENTRANCE` has been a program tag with no geometry
+       since the site was drawn: a curtain wall with nothing to arrive at. The
+       lobby plate runs 500 mm past the south facade under the curtain's centre
+       bay — an apron, not a door. It gives the base a foot, puts a real shadow
+       line on the paper where the building meets it, and says where you come
+       in without introducing a body to come in with (bible 02: nothing is sized
+       for a human hand, because no human hand enters the frame). */
+    if (lvl.id === 'L0' && g) {
+      g = weld([
+        g,
+        boxBetween(
+          -CURTAIN_HALF,
+          CURTAIN_HALF,
+          lvl.floorY - lvl.slabT,
+          lvl.floorY,
+          FD / 2,
+          FD / 2 + 0.5,
+        ),
+      ]);
+    }
     if (g) slabs[lvl.id] = g;
     const w = wallGeometry(lvl.id, lvl.floorY);
     if (w) walls[lvl.id] = w;

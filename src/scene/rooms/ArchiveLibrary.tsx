@@ -74,8 +74,21 @@ export function ArchiveLibrary({ reducedMotion }: { focus: 'archive' | 'library'
     },
     [sealMaps, docMaps, writingPatch],
   );
-  /* Spread sealed drawers across the chest; blanks fill the lower row. */
-  const halfSpan = 1.05;
+  /**
+   * Spread sealed drawers across the chest; blanks fill the lower row.
+   *
+   * Both the pitch and the front width come from the count, because neither can
+   * be fixed independently of it: the span was hard-coded at ±1.05 while the
+   * front stayed 520 mm, so six credentials landed on 420 mm centres and every
+   * drawer interpenetrated its neighbours by 100 mm — six drawers drawn as
+   * five. Six 520 mm fronts simply do not fit a 2.6 m chest; a chest of drawers
+   * that gains a drawer gains narrower drawers, which is what a real one does.
+   */
+  const CHEST_W = 2.6;
+  const DRAWER_GAP = 0.06;
+  const pitch = (CHEST_W - 0.2) / Math.max(1, seals.length);
+  const frontW = Math.min(0.52, pitch - DRAWER_GAP);
+  const halfSpan = (pitch * Math.max(0, seals.length - 1)) / 2;
   const cols =
     seals.length <= 1
       ? [0]
@@ -119,7 +132,7 @@ export function ArchiveLibrary({ reducedMotion }: { focus: 'archive' | 'library'
                 setOpenIdx((p) => (p === i ? null : i));
               }}
             >
-              <boxGeometry args={[0.52, 0.24, 0.05]} />
+              <boxGeometry args={[frontW, 0.24, 0.05]} />
               <meshStandardMaterial
                 color={hover || openIdx === i ? pal.signal : pal.resin}
                 roughness={0.7}

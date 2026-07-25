@@ -62,8 +62,22 @@ const WALL_T = 0.12;
 /** The curtain's clear opening: 55 % of the facade, centred (bible 02 · Curtain). */
 const CURTAIN_HALF = (FW * 0.55) / 2;
 /** Floor of the lobby to the underside of the roof plate — the occupied height. */
+/**
+ * The curtain runs the lobby floor to the *third* floor's ceiling, not the
+ * fourth's.
+ *
+ * Bible 02 fixes it at "55 percent of the facade's width, 70 percent of its
+ * height". Revision B kept the width and took the height to 91 %, which was a
+ * doc violation made for a good reason — a curtain stopping at 70 % of a 3.4 m
+ * box is a window, and the section had to read through glass. Stopping one
+ * floor lower is 74.5 %, close to the figure the chapter names, and it buys the
+ * thing the tower was missing: a top. L4 becomes a solid band, and a base /
+ * shaft / vault / crown reading appears out of the program rather than out of
+ * decoration — "evidence accumulates floor by floor until only identity is
+ * left" (02), and the last floor of evidence is an archive, which is a vault.
+ */
 const CURTAIN_Y0 = floorY('L0');
-const CURTAIN_Y1 = ceilY('L4');
+const CURTAIN_Y1 = ceilY('L3');
 /** Glazing set 45 mm back from the facade line, captured by the bars in front. */
 const GLASS_Z = FD / 2 - 0.045;
 /** "A plane with a tint, never an effect" (bible 06 · Glass). */

@@ -84,14 +84,17 @@ function atExhibit(
   };
 }
 
-/** A station composed on a floor rather than on a single exhibit. */
+/**
+ * A station composed on a floor rather than on a single exhibit. `look` is in
+ * floor-local coordinates — x and z across the plate, y above its surface.
+ */
 function atLevel(
   level: FloorId,
-  lift: number,
+  look: [number, number, number],
   offset: [number, number, number],
   fitHeight: number,
 ): Station {
-  const lookAt: [number, number, number] = [0, floorY(level) + lift, 0];
+  const lookAt: [number, number, number] = [look[0], floorY(level) + look[1], look[2]];
   return {
     position: [lookAt[0] + offset[0], lookAt[1] + offset[1], lookAt[2] + offset[2]],
     lookAt,
@@ -153,16 +156,20 @@ const PRESETS: Record<ViewPreset, Station> = {
   farm: atExhibit('farm', 0.75, [4.5, 3.2, 7.5]),
   ephemeral: atExhibit('ephemeral', 0.8, [0, 2.0, 8.2]),
   // The one frontal hall — subStop pans it in hard stops (bible 05).
-  timeline: atLevel('L1', 0.83, [0, 2.25, 14], 3.75),
+  timeline: atLevel('L1', [0, 0.83, 0], [0, 2.25, 14], 3.75),
   // Below grade, into the permanently opened poché. Sits above the cut sheet,
   // looking down into the excavation rather than under the paper. The lift is
   // the gauge line the room fixes at reading height (bible B1).
-  core: atLevel('B1', 1.2, [8, 2.5, 8.2], 8.6),
+  core: atLevel('B1', [0, 1.2, -0.5], [8, 2.5, 8.2], 8.6),
   // Deeper still — twice-diminished light, one aisle.
-  server: atLevel('B2', 0.7, [6.2, -0.1, 7.2], 5.45),
-  // The records floor, and its one pan west to the reading desk.
-  archive: atLevel('L4', 0.65, [4.1, 2.15, 7.5], 3.75),
-  library: atLevel('L4', 0.4, [4.2, 2.1, 6.3], 3.1),
+  server: atLevel('B2', [-0.2, 0.7, -1.2], [6.2, -0.1, 7.2], 5.45),
+  // The records floor, and its one pan west to the reading desk. These two are
+  // the only stations that stand *inside* the building: L4 is the vault, solid
+  // on all four faces (see `Shell.wallGeometry`), so a station outside it reads
+  // a blank wall. That is not a defect to design around — an archive you can
+  // see into from the street is not an archive. You go in.
+  archive: atLevel('L4', [0.4, 0.65, -0.6], [2.0, 0.9, 2.6], 3.4),
+  library: atLevel('L4', [-1.7, 0.4, 0.7], [2.0, 0.9, 2.2], 2.9),
   // High frontal, and the one station composed on a single object: "the
   // building's massing holds the frame's lower third; above and around it,
   // unbroken white… the eye falls to the plate because it is the only thing
@@ -174,7 +181,7 @@ const PRESETS: Record<ViewPreset, Station> = {
   // which is the difference between a plaque and a stray card. Elevation is
   // 23.8°, low enough that the crown ring reads as a frame around the plate
   // rather than a cage seen from above.
-  roof: atLevel('R', 1.6, [0, 4.2, 9.5], 5.8),
+  roof: atLevel('R', [0, 1.6, 0], [0, 4.2, 9.5], 5.8),
 };
 
 /** Resolve a station's zoom against the live viewport (see `fitHeight`). */
