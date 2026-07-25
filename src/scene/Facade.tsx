@@ -19,9 +19,9 @@ import {
   TOWER_MAX,
 } from './datum';
 import { InkEdges } from './ink';
-import { byRegister, useReading } from './legibility';
+import { useReading } from './legibility';
 import { usePalette } from './palette';
-import { levelPresence } from './Shell';
+import { presenceAlpha, spanningAlpha } from './Shell';
 import { BlobShadow, SoftPatch } from './shading';
 import { ThesisInscription } from './ThesisInscription';
 
@@ -306,13 +306,15 @@ export function Facade({
   if (clad <= 0.01) return null;
 
   const legacy = enteredRoom === undefined;
-  /* Members that span the whole section — the curtain and the crown — are not
-     owned by a level and are not thinned by one (bible 02, the columns' rule). */
-  const alpha = (legacy ? opacity : teardownFill) * clad;
+  /* Members that span the whole section — the curtain, the bars, the ribs, the
+     crown — are owned by no level, and take the same two rules the shell's
+     columns do. Both rules live in `Shell.tsx` precisely because this file used
+     to state them and not apply them. */
+  const alpha = (legacy ? opacity : spanningAlpha(reading, teardownFill)) * clad;
   /* The thesis wall is furniture of the lobby, and thins with the lobby. */
   const lobbyAlpha = legacy
     ? opacity
-    : levelPresence('L0', enteredRoom ?? null) * teardownFill;
+    : presenceAlpha('L0', enteredRoom ?? null, reading, teardownFill);
   const casts = (a: number) => a >= SHADOW_FLOOR && !fade;
   /* Glass never writes depth: it is a tint over eight levels of geometry, and
      one plane in front of the whole section. See the note on the mesh. */
@@ -323,7 +325,11 @@ export function Facade({
      the only object they came to look at. One transmission step per sight line
      still holds (bible 06); the step just gets small when it would cost a
      reading. */
-  const glassAlpha = byRegister(reading, GLASS_OPACITY, 0.07) * alpha;
+  /* One transmission step (bible 06), scaled by the member's own presence. The
+     register is already inside `alpha`, so it is applied once: 0.30 at drawing
+     scale, 0.30 × 0.22 ≈ 0.07 at reading scale, which is where the tint stops
+     being a material and starts being a veil over the only object in frame. */
+  const glassAlpha = GLASS_OPACITY * alpha;
   /* The lobby's drawn events (inscription, its shadow, the sun) only exist when
      the lobby is actually being read. */
   const lobbyRead = extrude > 0.85 && !fade && lobbyAlpha >= SHADOW_FLOOR;

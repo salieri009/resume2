@@ -134,7 +134,7 @@ function useIdentityPlateMap() {
     y = h - 52;
     ctx.fillStyle = mute;
     ctx.font = '600 13px "IBM Plex Mono", ui-monospace, monospace';
-    ctx.fillText('REVISION A · END OF SET', padX, y);
+    ctx.fillText('REVISION B · END OF SET', padX, y);
 
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;

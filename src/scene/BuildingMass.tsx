@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SHIPPED_ROOMS, type RoomId } from '../building/program';
 import { anchorPosition, LAB_ANCHORS, LAB_ORDER } from './anchors';
 import { Annotation } from './Annotation';
-import { FD, FW, ROOF_FOG } from './datum';
+import { FD, FW } from './datum';
 import { Facade } from './Facade';
 import { EdgeInkContext, partialPolyline } from './ink';
 import { usePalette } from './palette';
@@ -109,11 +109,8 @@ export function BuildingMass({
   return (
     <EdgeInkContext.Provider value={edgeInk}>
       <group ref={group}>
-        {/* Roof station: merged light — with nothing left to shade, the void
-            becomes fog by running out of references (bible 06/R · white air). */}
-        {enteredRoom === 'roof' && <fog attach="fog" args={[pal.paper, ROOF_FOG.near, ROOF_FOG.far]} />}
-
-        {/* At the roof the fog owns the field: no grid at that height (bible R). */}
+        {/* At the roof the fog owns the field: no grid at that height (bible R).
+            The fog itself is mounted at the Canvas root — see `SiteRoot`. */}
         <SiteGround open={basementOpen} wash={extrude > 0.02} grid={enteredRoom !== 'roof'} />
 
         {enteredRoom === 'timeline' && (

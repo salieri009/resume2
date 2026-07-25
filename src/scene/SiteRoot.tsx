@@ -5,6 +5,7 @@ import { floorOfRoom, tagOf, type RoomId } from '../building/program';
 import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
 import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
+import { ROOF_FOG } from './datum';
 import { readingFactor, ReadingProvider } from './legibility';
 import { BootController, BuildingMass, SiteLights, TeardownController } from './BuildingMass';
 import { getScenePalette, PaletteProvider } from './palette';
@@ -228,6 +229,17 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         }}
       >
         <color attach="background" args={[clear]} />
+        {/* Merged light (bible 06/R · white air): with nothing left to shade,
+            the void becomes fog by running out of references.
+
+            It has to live here, as a direct child of the Canvas. R3F's `attach`
+            resolves against the nearest parent *instance*, and this used to sit
+            inside `BuildingMass`'s own `<group>` — so it set `group.fog`, a
+            property three never reads, and the roof's whole atmosphere had
+            never once rendered. `scene.fog` is the only fog there is. */}
+        {enteredRoom === 'roof' && (
+          <fog attach="fog" args={[clear, ROOF_FOG.near, ROOF_FOG.far]} />
+        )}
         <Suspense fallback={null}>
           <PaletteProvider value={pal}>
            <ReadingProvider value={reading}>
@@ -275,7 +287,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
       {/* The rolled-up drawing — the last sheet of the set */}
       {phase === 'end' && ended && (
         <div className="site-end" role="dialog" aria-label="End of set">
-          <p className="site-end-stamp">REVISION A · END OF SET</p>
+          <p className="site-end-stamp">REVISION B · END OF SET</p>
           <button
             type="button"
             className="site-btn"

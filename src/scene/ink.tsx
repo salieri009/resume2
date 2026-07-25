@@ -98,8 +98,13 @@ export const INK_WEIGHT = {
   wall: 0.85,
   /** Glazing bars and other secondary members. */
   mullion: 0.5,
-  /** Exhibits — apparatus, not architecture, so under the frame that holds it. */
-  exhibit: 0.9,
+  /**
+   * Exhibits — apparatus, not architecture, so under the frame that holds it.
+   * (This sat at 0.9 against `wall`'s 0.85, i.e. thicker *and*, with its tone,
+   * darker than the columns and piers carrying it — the exact inversion the
+   * line above forbids, and against 02's "strict hierarchy".)
+   */
+  exhibit: 0.7,
 } as const;
 
 export type InkRole = keyof typeof INK_WEIGHT;
@@ -114,7 +119,7 @@ export const INK_TONE: Record<InkRole, number> = {
   slab: 1,
   wall: 0.85,
   mullion: 0.5,
-  exhibit: 0.92,
+  exhibit: 0.72,
 };
 
 /* ────────────────────────────────────────────────────────────────────────────

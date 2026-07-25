@@ -350,6 +350,36 @@ export function levelPresence(level: FloorId, enteredRoom: RoomId | null): numbe
 }
 
 /**
+ * The two presence rules, stated once so `Shell` and `Facade` cannot drift.
+ *
+ * They were written twice and implemented once: both files carried the same
+ * doctrine comment about members that span the whole section, but only `Shell`
+ * put them through the reading register. The result at a laboratory station was
+ * the columns stepping back to 0.22 and the glass to 0.07 while the mullions,
+ * ribs and ring beam in *front* of that glass stayed fully opaque — the exact
+ * obstruction the rule exists to remove, and a frame more solid than the pane
+ * it holds.
+ */
+
+/** A member owned by no level: columns, curtain, mullions, ribs, the crown. */
+export function spanningAlpha(reading: number, teardownFill: number): number {
+  return byRegister(reading, 1, 0.22) * teardownFill;
+}
+
+/** A member belonging to one level: plates, upstands, piers, the thesis wall. */
+export function presenceAlpha(
+  level: FloorId,
+  enteredRoom: RoomId | null,
+  reading: number,
+  teardownFill: number,
+): number {
+  const p = levelPresence(level, enteredRoom);
+  /* A held level is solid; a thinned one goes further out at reading scale,
+     where seven ghosts stack between the visitor and one exhibit. */
+  return (p === LEVEL_LINE ? byRegister(reading, LEVEL_LINE, 0.03) : p) * teardownFill;
+}
+
+/**
  * A transparent mesh in three.js still casts a full-strength shadow, so a
  * ghosted level would throw a solid black shadow across the sheet. Below this
  * the mesh is a drawing, and a drawing does not cast.
@@ -407,12 +437,8 @@ export function Shell({
      out and leaves the ink — which is what "line surviving mass" (bible 05)
      literally asks for, arrived at because legibility demanded it rather than
      because the doctrine said so. */
-  const ghost = byRegister(reading, LEVEL_LINE, 0.03);
-  const alphaOf = (id: FloorId) => {
-    if (legacy) return opacity;
-    const p = levelPresence(id, enteredRoom ?? null);
-    return (p === LEVEL_LINE ? ghost : p) * teardownFill;
-  };
+  const alphaOf = (id: FloorId) =>
+    legacy ? opacity : presenceAlpha(id, enteredRoom ?? null, reading, teardownFill);
   /* The columns are the only members that touch both the ground and the roof,
      "and that continuity is visible" (bible 02) — they do not belong to a level
      and no level thins them.
@@ -422,7 +448,7 @@ export function Shell({
      foreground at full mass is the same obstruction the glass was. Its mass
      steps back to a quarter and its edge ink holds, so the column still passes
      the exhibit as a drawn member — the hidden-line register again. */
-  const columnAlpha = legacy ? opacity : byRegister(reading, 1, 0.22) * teardownFill;
+  const columnAlpha = legacy ? opacity : spanningAlpha(reading, teardownFill);
   const writes = (a: number) => a >= SHADOW_FLOOR && !fade;
 
   return (
