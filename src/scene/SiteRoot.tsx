@@ -192,7 +192,15 @@ export function SiteRoot({ webgl }: SiteRootProps) {
 
   return (
     <div className="site-canvas">
+      {/* The model is the site's best idea and it is also, to a screen reader,
+          an unlabelled rectangle. Every destination it offers is reachable from
+          the floor rail, which is a real list of real buttons — so the honest
+          markup is a decorative canvas plus a complete parallel control set,
+          rather than an `aria-label` pretending a building is one image.
+          Scoped to the Canvas alone: the end-of-set dialog below is a real
+          control and hiding it would strand a keyboard visitor there. */}
       <Canvas
+        aria-hidden="true"
         orthographic
         frameloop="demand"
         flat

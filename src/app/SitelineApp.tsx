@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { isWebGLAvailable } from '../lib/webgl';
 import { SiteProvider, useSite } from '../building/SiteContext';
 import { BootLabels } from '../hud/BootLabels';
@@ -12,6 +12,7 @@ import { ArchivePanel } from '../hud/panels/ArchivePanel';
 import { RoofPanel } from '../hud/panels/RoofPanel';
 import { PlanFallback } from '../hud/PlanFallback';
 import { SiteChrome } from '../hud/SiteChrome';
+import { StationAnnouncer } from '../hud/StationAnnouncer';
 import { TitleBlock } from '../hud/TitleBlock';
 import { STRINGS } from '../data/strings';
 import '../styles/siteline.css';
@@ -51,15 +52,73 @@ function SheetsStandalone() {
 function PrintDrawer() {
   const { printOpen, setPrintOpen, lang } = useSite();
   const t = STRINGS[lang];
+  const panel = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  /* Remember who opened it, so closing returns the visitor to the control they
+     pressed rather than to the top of the document.
+     Recorded continuously while the drawer is shut, not read when it opens:
+     React applies `autoFocus` during commit, so by the time an effect runs
+     `document.activeElement` is already the button *inside* the drawer, and
+     restoring to it would be a no-op. This also covers the drawer opening from
+     `beforeprint`, where there is no opener at all. */
+  useEffect(() => {
+    const remember = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      /* Anything inside the drawer is not what opened it. This guard is the
+         whole trick: React applies `autoFocus` during the DOM-mutation phase
+         but tears passive effects down afterwards, so a listener gated on
+         `printOpen` is still attached when the drawer's own button takes focus
+         — and would record that button as the opener, which then unmounts and
+         leaves nothing to restore to. Filtering by position is immune to the
+         ordering; gating on state is not. */
+      if (el.closest?.('.site-print-drawer')) return;
+      opener.current = el;
+    };
+    document.addEventListener('focusin', remember);
+    return () => document.removeEventListener('focusin', remember);
+  }, []);
 
   useEffect(() => {
     if (!printOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPrintOpen(false);
+      if (e.key === 'Escape') {
+        setPrintOpen(false);
+        return;
+      }
+      /* A dialog that does not hold Tab is a dialog only for the mouse: focus
+         walks out behind the sheet, onto controls the visitor cannot see. */
+      if (e.key !== 'Tab' || !panel.current) return;
+      const stops = panel.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [printOpen, setPrintOpen]);
+
+  /* Restore on the close itself, not in the trap's cleanup. Effect cleanup runs
+     before React removes the drawer's DOM, and removing the focused element
+     resets `activeElement` to <body> — landing on top of any restore done
+     there. Watching the transition instead means the DOM is already settled. */
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !printOpen) {
+      const back = opener.current;
+      if (back && document.body.contains(back)) back.focus();
+    }
+    wasOpen.current = printOpen;
+  }, [printOpen]);
 
   useEffect(() => {
     const onBefore = () => setPrintOpen(true);
@@ -70,7 +129,13 @@ function PrintDrawer() {
   if (!printOpen) return null;
 
   return (
-    <div className="site-print-drawer" role="dialog" aria-label={t.resumeDocLabel}>
+    <div
+      ref={panel}
+      className="site-print-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.resumeDocLabel}
+    >
       <div className="site-print-drawer-bar">
         <div className="site-print-drawer-stamp">
           <span className="site-print-drawer-site">{t.resumeDocLabel}</span>
@@ -139,6 +204,7 @@ function SitelineShell() {
         <PlanFallback reason={!webgl ? 'webgl' : reducedMotion ? 'reduced' : 'mobile'} />
       )}
 
+      <StationAnnouncer />
       <BootLabels />
       <SiteChrome />
       {!usePlan && <FloorRail />}
