@@ -41,7 +41,9 @@ engrave once.
 
 **③ The shadow catalogue.** Chapter 06 names every meaningful shadow; each
 room's punch list below closes its gaps with authored `BlobShadow`/gradient
-planes — never runtime shadow maps.
+planes. *(Revision B: the rooms still do — a real light on top of the
+catalogue would double every shadow named in 06. The shell alone is lit by
+one shadow-casting key; see Chapter 09.)*
 
 A fourth instrument — **brushing sheen** (a lengthwise roughness-gradient
 map on aluminum) — is sanctioned but deferred to a later wave; it is the

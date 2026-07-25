@@ -53,7 +53,7 @@ export function RoofPanel() {
           {t.navDownload}
         </button>
         <button type="button" className="site-btn site-btn-ghost" onClick={endSite}>
-          REVISION A · END OF SET
+          REVISION B · END OF SET
         </button>
       </footer>
     </aside>

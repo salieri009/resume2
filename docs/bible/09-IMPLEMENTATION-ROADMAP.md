@@ -32,7 +32,7 @@
 - **`<LeaderNote>`** — HUD annotation anchored to a 3D point (drei `Html` or projected DOM): hairline leader + landing + drafting-mono label, one instance site-wide (Chapter 07: one at a time).
 - **`<CaptionPlate>`** — micro caption in 3D space (drawer captions, annex/shipping lines, gauges): drafting mono, interpunct grammar, graphite.
 - **`<CutReveal>`** — the sectioned paper for B1/B2: ground plane with an opening, hatched edge band (45° line pattern), used by the two basement stations.
-- **Shadows** — pick the cheapest technique that reads as Chapter 06's soft doubled model-shadows: static gradient "blob" planes under masses (authored per block, zero runtime cost) are sufficient; real shadow-mapping is not required and not worth its budget. The shadow catalogue in 06 is the acceptance list.
+- **Shadows** — authored gradient "blob" planes under masses (per block, zero runtime cost) remain the technique for everything the rooms exhibit. The shadow catalogue in 06 is the acceptance list. *(Revision B amendment: the shell — and only the shell — is now lit by one real shadow-casting directional light. The original rule was written for a 3.4 m box, where a blob plane could plausibly stand in for a model's shadow on a table. A 24 m section throws twelve metres of shadow across the sheet, and no authored plane can express that; without it the tower reads as floating. The exception is exactly one caster, on the key alone, with `shadowMap.autoUpdate` off and the map re-rendered only on geometry change. Rooms do not cast: they already carry the authored catalogue, and a real light on top of it doubles every named shadow in 06.)*
 
 ## 3 · The Waves
 

@@ -23,7 +23,7 @@ export function LobbyPanel() {
 
   return (
     <div className="site-lobby" data-plate="lobby-thesis">
-      <p className="site-lobby-kicker">SITE 009 · {PROFILE.alias} · REVISION A</p>
+      <p className="site-lobby-kicker">SITE 009 · {PROFILE.alias} · REVISION B</p>
       <h1 className="site-lobby-title">The Architecture of Software</h1>
       <p className="site-lobby-sub">Software is not written. It is constructed.</p>
       <p className="site-lobby-role">

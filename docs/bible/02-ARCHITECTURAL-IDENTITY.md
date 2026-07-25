@@ -33,17 +33,32 @@ reveal, the detail that says *assembled, not molded*. The roof plate returns
 to concrete, 120 mm, and oversails nothing: its edge lands flush on the
 wall line, a drawn section come true.
 
-**Wall.** The perimeter is four concrete walls, 120 mm thin — honest about
-being model walls, not bunker walls — rising 3.4 meters at full extrusion.
+**Wall.** The perimeter is concrete, 120 mm thin — honest about being model
+walls, not bunker walls. *(Revision B: "rising 3.4 meters at full extrusion"
+described a single-storey box, which was never what this chapter's own
+section called for. The perimeter now rises the full 24.1 m of the tower and
+is built as it is cast — an upstand band on each plate with piers on the
+column lines, open between. Four unbroken 24 m planes would be structurally
+honest and visually fatal: they would occlude the whole section from every
+station, and the eight slab edges the building exists to show could not be
+counted.)*
 They are unpierced except where the language demands: the south face
 surrenders more than half its length to the glass curtain; the north face
 carries the thesis wall on its inner side. Concrete here is matte,
 unpolished, the mid warm gray of `--concrete` (#C8C4BC), taking the key
 light flatly and holding shadow without ever going black.
 
-**Column.** Four columns of brushed aluminum, 220 mm square, stand 0.4
-meters inside each corner — inside, not at, so they read as structure that
-*chose* its position rather than furniture pushed to the walls. Aluminum is
+**Column.** Brushed aluminum, 220 mm square, standing 0.4 meters inside the
+footprint on every side — inside, not at, so they read as structure that
+*chose* its position rather than furniture pushed to the walls. *(Revision B:
+four corner columns could carry a 3.4 m box; they cannot carry a 24 m section,
+and four posts are an accident of a small building rather than a structural
+idea. There are now twelve, on the perimeter of a 1.8 × 2.6 m bay grid, and
+the repetition is the point — a colonnade is where a section of this height
+gets its rhythm. The grid's three interior intersections carry no column: at
+a six-metre depth the middle line is not an edge, and a column there would
+stand in the centre of every floor plate and pierce the exhibits on it.)*
+Aluminum is
 the machine metal of the palette (`--steel` family): its brushing runs
 vertically, it takes the key light as a soft lengthwise sheen rather than a
 hotspot, and it never mirrors. The columns are the only members that

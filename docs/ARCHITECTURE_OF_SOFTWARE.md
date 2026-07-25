@@ -11,16 +11,26 @@
 | Title | The Architecture of Software |
 | Call sign | SALIERI |
 | Site code | 009 |
-| Stamp | REVISION A |
+| Stamp | REVISION B |
 | Mode | ORTHOGRAPHIC MODE |
 
 ## Opening (non-negotiable)
 
 1. Empty white void. No sound. Light only.
 2. One thin graphite line draws like a CAD Line tool → building footprint.
-3. Micro labels: `SITE 009` / `SALIERI` / `ORTHOGRAPHIC MODE` / `REVISION A`
-4. Footprint extrudes: walls, columns, slabs. Materials: concrete, white resin, brushed aluminum, glass — never a photoreal city.
+3. Micro labels: `SITE 009` / `SALIERI` / `ORTHOGRAPHIC MODE` / `REVISION B`
+4. The frame climbs from the footprint and the plates land behind it, bottom to top — eight levels in program order, B2 to R. Cladding last. Materials: concrete, white resin, brushed aluminum, glass — never a photoreal city.
 5. The building is **software architecture made spatial**, not a real building.
+
+## The section (REVISION B)
+
+The building is a real section, not a box with rooms swapped into it: eight
+levels at fixed elevations from −6.4 m to +16.2 m, a twelve-column perimeter
+grid running the full height unbroken, an atrium slot cut through every plate
+from the lobby to a roof lantern, and a permanently opened excavation the two
+basements read through. The program map below is therefore visible geometry —
+a visitor can count the floors before reading a word. Elevations live in
+`src/scene/datum.ts` and are stated nowhere else.
 
 ## Camera / Cursor
 

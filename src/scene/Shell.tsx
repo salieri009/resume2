@@ -386,13 +386,9 @@ export function Shell({
   const writes = (a: number) => a >= SHADOW_FLOOR && !fade;
 
   return (
-    /* The boot still drives `extrude`; scaling the section's height by it grows
-       the whole tower out of the sheet in one gesture. Re-semanticising this
-       into a per-level stagger (plates landing one after another) is a later
-       wave's job — this keeps the boot reading and costs nothing. */
-    <group name="tower" scale={[1, extrude, 1]}>
+    <group name="tower">
       {LEVELS.map((lvl) => {
-        const a = alphaOf(lvl.id);
+        const a = alphaOf(lvl.id) * buildProgress(lvl.id, extrude);
         const cast = a >= SHADOW_FLOOR;
         const slab = tower.slabs[lvl.id];
         const wall = tower.walls[lvl.id];
@@ -432,29 +428,69 @@ export function Shell({
         );
       })}
 
-      {/* Fourteen columns, each one box from foundation underside to crown head.
-          Continuity is the whole claim, so nothing is allowed to split them. */}
-      {COLUMN_XZ.map(([cx, cz], i) => (
-        <mesh
-          key={`${cx}:${cz}`}
-          name={`col-${String(i).padStart(2, '0')}`}
-          geometry={tower.column}
-          position={[cx, (TOWER_MIN + TOWER_MAX) / 2, cz]}
-          castShadow={columnAlpha >= SHADOW_FLOOR}
-        >
-          <meshStandardMaterial
-            color={pal.alum}
-            roughness={0.45}
-            metalness={0.1}
-            transparent={columnAlpha < 1}
-            opacity={columnAlpha}
-            depthWrite={writes(columnAlpha)}
-          />
-          <InkEdges role="wall" />
-        </mesh>
-      ))}
+      {/* Twelve columns, each one box from foundation underside to crown head.
+          Continuity is the whole claim, so nothing is allowed to split them —
+          including the boot, which grows them from the foundation rather than
+          scaling them about the origin. */}
+      <group position={[0, TOWER_MIN, 0]} scale={[1, extrude, 1]}>
+        <group position={[0, -TOWER_MIN, 0]}>
+          {COLUMN_XZ.map(([cx, cz], i) => (
+            <mesh
+              key={`${cx}:${cz}`}
+              name={`col-${String(i).padStart(2, '0')}`}
+              geometry={tower.column}
+              position={[cx, (TOWER_MIN + TOWER_MAX) / 2, cz]}
+              castShadow={columnAlpha >= SHADOW_FLOOR}
+            >
+              <meshStandardMaterial
+                color={pal.alum}
+                roughness={0.45}
+                metalness={0.1}
+                transparent={columnAlpha < 1}
+                opacity={columnAlpha}
+                depthWrite={writes(columnAlpha)}
+              />
+              <InkEdges role="wall" />
+            </mesh>
+          ))}
+        </group>
+      </group>
     </group>
   );
+}
+
+/**
+ * The boot, re-semanticised (bible 05 · Extrude, bible 03 · the opening).
+ *
+ * `extrude` used to scale the whole section's height, which on a 3.4 m box read
+ * as mass rising from a drawn footprint and on a 24 m tower reads as an
+ * elevator: the building squashed flat and then telescoping open, every plate
+ * moving at once and none of them meaning anything.
+ *
+ * A frame is not built that way. The columns climb from the foundation, and
+ * each plate lands when the frame has passed its level — which is both what
+ * actually happens on a site and what the section is *for*: the visitor watches
+ * the eight levels arrive in order, bottom to top, and has read the program map
+ * before the building has finished standing up.
+ *
+ * The footprint and the columns share the same 0 → 1, so nothing is staged; the
+ * plates simply follow the frame that carries them.
+ */
+function buildProgress(id: FloorId, extrude: number): number {
+  if (extrude >= 1) return 1;
+  const lvl = LEVELS.find((l) => l.id === id);
+  if (!lvl) return 1;
+  /** The plate fades in over the stretch of frame that reaches it. */
+  const SPAN = 0.1;
+  /**
+   * Where this plate sits along the tower's full height, 0 → 1, compressed into
+   * `1 − SPAN` so the topmost plate still has its whole fade inside the boot.
+   * Uncompressed, the roof sits at 0.942 and would finish at 1.042 — that is,
+   * never: it would snap to full at the last frame, and the one plate the eye
+   * is following at the end would be the one that popped.
+   */
+  const at = ((lvl.floorY - TOWER_MIN) / (TOWER_MAX - TOWER_MIN)) * (1 - SPAN);
+  return Math.min(1, Math.max(0, (extrude - at) / SPAN));
 }
 
 /**
@@ -567,7 +603,15 @@ export function ThinnedMass({ children }: { children: ReactNode }) {
     g.traverse((o) => {
       o.raycast = () => {};
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return; // edges/lines are LineSegments — leave them holding
+      if (!mesh.isMesh) return;
+      /* The drawn layer must survive the mass — that is the entire point of
+         isolate (bible 05: "a change of line weight and opacity, not of
+         position"). Testing `isMesh` alone does NOT spare it: drei's <Edges>
+         renders a `LineSegments2`, which extends Mesh, so `isMesh` is true for
+         edge ink and the line faded away with the wall it was drawing. Test the
+         line types by name instead — they are what `Line2`/`LineSegments2`
+         report and what survives minification. */
+      if (/^Line(Segments)?2$/.test(o.type) || (o as unknown as { isLine?: boolean }).isLine) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => {
         const mm = m as THREE.Material & { opacity: number };

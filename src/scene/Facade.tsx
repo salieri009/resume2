@@ -295,12 +295,18 @@ export function Facade({
   const geo = useMemo(() => buildFacade(), []);
   useEffect(() => () => disposeFacade(geo), [geo]);
 
-  if (extrude <= 0.02) return null;
+  /* Cladding goes on after the frame stands. The shell's boot now climbs the
+     columns and lands the plates behind them (see `buildProgress`), so a
+     full-height curtain present from the first frame would hang in the air with
+     nothing to hang on. It arrives over the last tenth of the build, which is
+     also the order a real facade is fixed in. */
+  const clad = Math.min(1, Math.max(0, (extrude - 0.9) / 0.1));
+  if (clad <= 0.01) return null;
 
   const legacy = enteredRoom === undefined;
   /* Members that span the whole section — the curtain and the crown — are not
      owned by a level and are not thinned by one (bible 02, the columns' rule). */
-  const alpha = legacy ? opacity : teardownFill;
+  const alpha = (legacy ? opacity : teardownFill) * clad;
   /* The thesis wall is furniture of the lobby, and thins with the lobby. */
   const lobbyAlpha = legacy
     ? opacity
@@ -314,9 +320,9 @@ export function Facade({
   const lobbyRead = extrude > 0.85 && !fade && lobbyAlpha >= SHADOW_FLOOR;
 
   return (
-    /* The boot drives `extrude`, and the shell scales its whole tower by it —
-       the facade rides the same gesture or it floats off the building. */
-    <group name="facade" scale={[1, extrude, 1]}>
+    /* No boot scale: the shell no longer telescopes, it builds. The facade
+       fades on with `clad` instead of riding a squash that no longer exists. */
+    <group name="facade">
       {/* ── The curtain ────────────────────────────────────────────────────
           One plane of glass, L0's floor to L4's ceiling, seated on the ground
           slab and dying under the roof plate. This is the move the lobby cut is

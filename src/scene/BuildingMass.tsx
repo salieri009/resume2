@@ -3,6 +3,7 @@ import { useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
 import { SHIPPED_ROOMS, type RoomId } from '../building/program';
 import { anchorPosition, LAB_ANCHORS, LAB_ORDER } from './anchors';
+import { Annotation } from './Annotation';
 import { FD, FW, ROOF_FOG } from './datum';
 import { Facade } from './Facade';
 import { EdgeInkContext, partialPolyline } from './ink';
@@ -134,6 +135,11 @@ export function BuildingMass({
           <ArchiveLibrary focus={enteredRoom} reducedMotion={reducedMotion} />
         )}
         {enteredRoom === 'roof' && <RoofPlate />}
+
+        {/* The section's datum register — floor codes against the plate lines,
+            drawn only when the whole tower is in frame. Beside a lab bench a
+            floor code is noise, so the default is to draw nothing. */}
+        <Annotation towerInView={enteredRoom === null && extrude > 0.85} />
 
         {/* Footprint ink */}
         <Line points={footprintPts} color={pal.graphite} lineWidth={1.5} />
