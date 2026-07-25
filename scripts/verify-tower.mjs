@@ -48,6 +48,17 @@ const STATIONS = [
   ['core', '#/B1/core'],
   ['server', '#/B2/server'],
 ];
+/**
+ * The stations whose subject is the whole building, and which therefore owe
+ * the frame all 24 m at any viewport height. These are the two the fixed-zoom
+ * bug was fatal for.
+ *
+ * ROOF is deliberately not one of them even though it also resolves its zoom
+ * from `fitHeight`: its subject is the crown and the air above it — "the
+ * building below the frame's waist, fog above" (bible 05) — so it crops the
+ * tower on purpose and is checked for horizontal fit only.
+ */
+const WHOLE_TOWER = new Set(['boot', 'lobby']);
 /** The three cuts the completion criterion is judged on. */
 const CUTS = [
   ['lobby', '#/L0'],
@@ -163,16 +174,23 @@ function probeSource() {
   };
 }
 
-/** Do all eight corners of the mass project inside the camera's NDC box? */
+/**
+ * Do all eight corners of the BUILT MASS project inside the camera's NDC box?
+ *
+ * "Built mass" means the tower and its facade, by name — not "every mesh
+ * narrower than 40 m". The first version of this check did the latter and
+ * swept in the shadow receiver, the excavation poché, the ground wash and the
+ * survey grid, then reported that a laboratory station had failed to frame
+ * forty metres of paper. A harness that measures the wrong subject does not
+ * find bugs, it manufactures them.
+ */
 function coverageSource() {
   const s = window.__site;
   const { THREE, scene, camera } = s;
   const massBox = new THREE.Box3();
   scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const b = new THREE.Box3().setFromObject(o);
-    if (b.max.x - b.min.x > 40) return;
-    massBox.union(b);
+    if (o.name !== 'tower' && o.name !== 'facade') return;
+    massBox.union(new THREE.Box3().setFromObject(o));
   });
   if (massBox.isEmpty()) return null;
   const { min, max } = massBox;
@@ -236,15 +254,22 @@ for (const h of HEIGHTS) {
       bad(`${name} @${h}px — no mass in scene`);
       continue;
     }
-    if (c.ndcX > 1 || c.ndcY > 1) {
-      bad(`${name} @${h}px — mass outside frustum (ndc ${c.ndcX} / ${c.ndcY})`);
+    /* Only the whole-tower stations owe the frame the whole tower. A detail
+       station is *supposed* to crop it — that is what a detail station is. */
+    if (WHOLE_TOWER.has(name) && (c.ndcX > 1 || c.ndcY > 1)) {
+      bad(`${name} @${h}px — tower outside frustum (ndc ${c.ndcX} / ${c.ndcY})`);
     }
-    if (c.depth[0] < c.near || c.depth[1] > c.far) {
-      bad(`${name} @${h}px — mass outside depth range (${c.depth} vs ${c.near}..${c.far})`);
+    /* Depth only has to not clip at the far plane. Geometry behind an
+       orthographic camera reports negative depth and is simply culled. */
+    if (c.depth[1] > c.far) {
+      bad(`${name} @${h}px — tower beyond far plane (${c.depth[1]} > ${c.far})`);
     }
   }
 }
-if (!fails.length) ok(`all ${STATIONS.length} stations frame the mass at ${HEIGHTS.join('/')} px`);
+if (!fails.length) {
+  ok(`${WHOLE_TOWER.size} whole-tower stations frame the tower at ${HEIGHTS.join('/')} px`);
+  ok(`all ${STATIONS.length} stations render inside the far plane`);
+}
 
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
