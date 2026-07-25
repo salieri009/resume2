@@ -80,19 +80,13 @@ export function BuildingMass({
 }: BuildingMassProps) {
   const pal = usePalette();
   const group = useRef<THREE.Group>(null);
-  const wallH = 0.15 + extrude * 3.4;
-  // Isolate (bible 05): at a room's own station the selected exhibit holds
-  // full presence while the rest of the building thins toward line. The roof
-  // is the exception — its exhibit stands ON the solid building (bible R).
-  // Keep shell thin enough to read timeline / lab interiors (opaque HUD plates
-  // are CSS — do not compensate by keeping the 3D mass near-opaque).
-  const shellFade = enteredRoom !== null && enteredRoom !== 'roof';
+  // Isolate (bible 05) is per level now, and lives in `Shell.levelPresence`:
+  // the floor whose station the visitor occupies holds, the rest thin toward
+  // line. `teardownFill` rides on top of it as the exit's wireframe register —
+  // as it falls the mass dissolves and only the edge ink survives.
   // B1/B2: paper hatch alone is not enough — the lobby slab still plugs the
   // opened poché. Cut it away with the sheet (bible 03/04 cut-reveal).
   const basementOpen = enteredRoom === 'core' || enteredRoom === 'server';
-  // Fill carries the exit's wireframe register: as teardownFill → 0 the mass
-  // dissolves and only its edge ink survives (bible 03 · line surviving mass).
-  const shellOpacity = (shellFade ? 0.14 : 1) * teardownFill;
   // Edge ink shifts to blueprint for the exit's blueprint register (null = rest).
   const edgeInk = useMemo(
     () =>
@@ -144,19 +138,21 @@ export function BuildingMass({
         {/* Footprint ink */}
         <Line points={footprintPts} color={pal.graphite} lineWidth={1.5} />
 
+        {/* `enteredRoom` is what switches both to per-level presence. Without
+            it they fall back to the pre-Revision-B whole-mass fade, which on an
+            eight-level section means the floor you are standing on ghosts out
+            with the seven you are not — the isolate verb inverted. */}
         <Shell
           extrude={extrude}
-          wallH={wallH}
-          opacity={shellOpacity}
-          fade={shellFade}
           basementOpen={basementOpen}
+          enteredRoom={enteredRoom}
+          teardownFill={teardownFill}
         />
         <Facade
           extrude={extrude}
-          wallH={wallH}
-          opacity={shellOpacity}
-          fade={shellFade}
           paperPrint={pal.print === 'paper'}
+          enteredRoom={enteredRoom}
+          teardownFill={teardownFill}
         />
 
         {showLabs &&

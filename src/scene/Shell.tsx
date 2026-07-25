@@ -14,6 +14,7 @@ import {
   TOWER_MIN,
 } from './datum';
 import { InkEdges } from './ink';
+import { byRegister, useReading } from './legibility';
 import { usePalette } from './palette';
 
 /**
@@ -100,9 +101,8 @@ function weld(parts: (THREE.BufferGeometry | null)[]): THREE.BufferGeometry | nu
  * the hole must run the *other*, or `ShapeGeometry` silently triangulates a
  * solid lid over the opening and the void quietly disappears.
  *
- * The slabs below do NOT use this — see `slabGeometry` for why — but the sheet
- * cut and any true cut-plane / hatch overlay is exactly this shape, so the rule
- * lives here rather than being rediscovered.
+ * Every plate in the tower is extruded from this, and so is the sheet's own
+ * cut, so the winding rule is written down once rather than rediscovered.
  */
 export function plateShapeWithVoid(plate: Rect, hole: Rect | null): THREE.Shape {
   const s = new THREE.Shape();
@@ -146,12 +146,35 @@ export function plateShapeWithVoid(plate: Rect, hole: Rect | null): THREE.Shape 
  */
 function slabGeometry(plate: Rect, y0: number, y1: number, hole: Rect | null): THREE.BufferGeometry | null {
   if (!hole) return boxBetween(plate.x0, plate.x1, y0, y1, plate.z0, plate.z1);
-  return weld([
-    boxBetween(plate.x0, hole.x0, y0, y1, plate.z0, plate.z1), // west strip
-    boxBetween(hole.x1, plate.x1, y0, y1, plate.z0, plate.z1), // east strip
-    boxBetween(hole.x0, hole.x1, y0, y1, plate.z0, hole.z0), // north strip
-    boxBetween(hole.x0, hole.x1, y0, y1, hole.z1, plate.z1), // south strip
-  ]);
+  const h = y1 - y0;
+  if (h <= 1e-4) return null;
+  /**
+   * One extruded solid, not four welded boxes.
+   *
+   * Four boxes around the void gave the plate a real thickness — which was the
+   * right instinct, and why shape *planes* were rejected — but they cost the
+   * drawing dearly. `mergeGeometries` leaves vertices unshared, so
+   * `EdgesGeometry` treats every strip's butt joint as a boundary and draws it:
+   * a plate emitted roughly 48 edges instead of 12, four of them running
+   * straight across the middle of the floor, at the heaviest structural weight
+   * in the hierarchy. That was a large share of the "thicket" the section was
+   * being read through.
+   *
+   * `ExtrudeGeometry` on the shape-with-hole gives the same 100 mm silhouette
+   * and the same reveal face inside the atrium, as one continuous solid whose
+   * only edges are the ones the plate actually has: outer rectangle top and
+   * bottom, inner rectangle top and bottom, and the corners between.
+   */
+  const g = new THREE.ExtrudeGeometry(plateShapeWithVoid(plate, hole), {
+    depth: h,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  /* The shape is authored in XZ; extrude builds along +Z, so lay it down and
+     lift it to the plate's underside. */
+  g.rotateX(Math.PI / 2);
+  g.translate(0, y1, 0);
+  return g;
 }
 
 /* ── The perimeter ──────────────────────────────────────────────────────── */
@@ -369,6 +392,7 @@ export function Shell({
   teardownFill = 1,
 }: ShellProps) {
   const pal = usePalette();
+  const reading = useReading();
   const tower = useMemo(() => buildTower(basementOpen), [basementOpen]);
   useEffect(() => () => disposeTower(tower), [tower]);
 
@@ -377,12 +401,28 @@ export function Shell({
   /* Two regimes, one shell. Until `BuildingMass` passes `enteredRoom` the old
      whole-mass opacity still drives everything, so nothing regresses. */
   const legacy = enteredRoom === undefined;
-  const alphaOf = (id: FloorId) =>
-    legacy ? opacity : levelPresence(id, enteredRoom ?? null) * teardownFill;
+  /* Isolate thins the other levels to a ghost; at reading scale that ghost is
+     the last thing between the visitor and the exhibit they came for, and seven
+     of them stack. So the reading register takes the mass the rest of the way
+     out and leaves the ink — which is what "line surviving mass" (bible 05)
+     literally asks for, arrived at because legibility demanded it rather than
+     because the doctrine said so. */
+  const ghost = byRegister(reading, LEVEL_LINE, 0.03);
+  const alphaOf = (id: FloorId) => {
+    if (legacy) return opacity;
+    const p = levelPresence(id, enteredRoom ?? null);
+    return (p === LEVEL_LINE ? ghost : p) * teardownFill;
+  };
   /* The columns are the only members that touch both the ground and the roof,
      "and that continuity is visible" (bible 02) — they do not belong to a level
-     and are not thinned by one. Only the teardown dissolves them. */
-  const columnAlpha = legacy ? opacity : teardownFill;
+     and no level thins them.
+     They do answer the reading register, though, and it is not a contradiction:
+     continuity is a claim the *whole-tower* stations make. At an exhibit's own
+     station the subject is one object, and a 220 mm column crossing the
+     foreground at full mass is the same obstruction the glass was. Its mass
+     steps back to a quarter and its edge ink holds, so the column still passes
+     the exhibit as a drawn member — the hidden-line register again. */
+  const columnAlpha = legacy ? opacity : byRegister(reading, 1, 0.22) * teardownFill;
   const writes = (a: number) => a >= SHADOW_FLOOR && !fade;
 
   return (

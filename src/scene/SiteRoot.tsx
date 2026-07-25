@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { floorOfRoom, tagOf, type RoomId } from '../building/program';
 import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
-import { OrthoRig, presetForRoom } from '../camera/OrthoRig';
+import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
+import { readingFactor, ReadingProvider } from './legibility';
 import { BootController, BuildingMass, SiteLights, TeardownController } from './BuildingMass';
 import { getScenePalette, PaletteProvider } from './palette';
 
@@ -166,6 +167,14 @@ export function SiteRoot({ webgl }: SiteRootProps) {
   );
 
   const pal = getScenePalette(theme === 'dark' ? 'dark' : 'light');
+  /* Which register the scene draws itself in — see `scene/legibility.ts`.
+     Taken from the station rather than a live zoom sample, so it changes when
+     the visitor chooses a different drawing, not continuously through a tween.
+     `window.innerHeight` is the same measure drei's pixel frustum uses. */
+  const reading = useMemo(
+    () => readingFactor(stationScale(preset, typeof window === 'undefined' ? 900 : window.innerHeight)),
+    [preset],
+  );
   const clear = pal.paper;
   const enteredRoom = phase === 'room' ? room : null;
 
@@ -213,6 +222,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         <color attach="background" args={[clear]} />
         <Suspense fallback={null}>
           <PaletteProvider value={pal}>
+           <ReadingProvider value={reading}>
             <SceneProbe />
             {/* Every geometry change the resting scene can make: the phase swap
                 (boot / lobby / undraw), entering a room (which thins levels out
@@ -240,6 +250,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
                 onSubStop={setSubStop}
               />
             )}
+           </ReadingProvider>
           </PaletteProvider>
         </Suspense>
       </Canvas>

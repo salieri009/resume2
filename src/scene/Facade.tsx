@@ -19,6 +19,7 @@ import {
   TOWER_MAX,
 } from './datum';
 import { InkEdges } from './ink';
+import { byRegister, useReading } from './legibility';
 import { usePalette } from './palette';
 import { levelPresence } from './Shell';
 import { BlobShadow, SoftPatch } from './shading';
@@ -292,6 +293,7 @@ export function Facade({
   teardownFill = 1,
 }: FacadeProps) {
   const pal = usePalette();
+  const reading = useReading();
   const geo = useMemo(() => buildFacade(), []);
   useEffect(() => () => disposeFacade(geo), [geo]);
 
@@ -314,7 +316,14 @@ export function Facade({
   const casts = (a: number) => a >= SHADOW_FLOOR && !fade;
   /* Glass never writes depth: it is a tint over eight levels of geometry, and
      one plane in front of the whole section. See the note on the mesh. */
-  const glassAlpha = GLASS_OPACITY * alpha;
+  /* The curtain is a tint when the frame holds the building, and gets out of
+     the way when the frame holds one exhibit behind it. A tint that reads as
+     material at 30 px/m reads as a veil at 280, because at that scale it is no
+     longer describing a facade — it is the last thing between the visitor and
+     the only object they came to look at. One transmission step per sight line
+     still holds (bible 06); the step just gets small when it would cost a
+     reading. */
+  const glassAlpha = byRegister(reading, GLASS_OPACITY, 0.07) * alpha;
   /* The lobby's drawn events (inscription, its shadow, the sun) only exist when
      the lobby is actually being read. */
   const lobbyRead = extrude > 0.85 && !fade && lobbyAlpha >= SHADOW_FLOOR;

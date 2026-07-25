@@ -141,6 +141,11 @@ export function ThesisInscription({ position, width, height }: ThesisInscription
         <planeGeometry args={[width, height]} />
         <meshStandardMaterial map={map} color="#ffffff" roughness={0.78} metalness={0} toneMapped={false} />
       </mesh>
+      {/* A whisper — enough to keep the sentence continuous past a column, not
+          enough to compete with the engraving it is standing in for. The wall
+          is only ever read from the lobby, which is a drawing-scale station, so
+          this does not take the reading register: there is no closer station
+          for it to switch at, and a branch nothing reaches is not a feature. */}
       <mesh renderOrder={4}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial

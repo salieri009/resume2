@@ -104,6 +104,15 @@ function stationZoom(s: Station, viewportH: number): number {
   return s.zoom ?? 55;
 }
 
+/**
+ * A station's scale in pixels per metre — the number that decides whether the
+ * frame holds architecture or holds one object, and therefore which register
+ * the scene draws itself in. See `scene/legibility.ts`.
+ */
+export function stationScale(preset: ViewPreset, viewportH: number): number {
+  return stationZoom(PRESETS[preset], viewportH);
+}
+
 
 
 interface OrthoRigProps {
