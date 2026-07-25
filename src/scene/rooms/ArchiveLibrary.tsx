@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import { CREDENTIALS } from '../../data/credentials';
 import { LINKS } from '../../data/profile';
+import { floorY } from '../datum';
 import { EASE_SITE } from '../motion';
 import { usePalette } from '../palette';
 import { CaptionPlate, InkEdges, SoftPatch } from '../primitives';
@@ -82,7 +83,9 @@ export function ArchiveLibrary({ reducedMotion }: { focus: 'archive' | 'library'
   const blankCols = [-0.87, -0.29, 0.29, 0.87];
 
   return (
-    <group position={[0, 2.1, 0]}>
+    /* Seated on L4's plate. The chapter is authored floor-local already — plan
+       chest and desk both bottom out at local y = 0.04 — so it needs no lift. */
+    <group position={[0, floorY('L4'), 0]}>
       {/* The plan chest */}
       <mesh position={[0.4, 0.64, -0.6]}>
         <boxGeometry args={[2.6, 1.2, 0.5]} />

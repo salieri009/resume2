@@ -1,110 +1,466 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { FD, FW } from './datum';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { floorOfRoom, type FloorId, type RoomId } from '../building/program';
+import {
+  ATRIUM,
+  ceilY,
+  COLUMN_SIZE,
+  COLUMN_XZ,
+  FD,
+  FW,
+  LEVELS,
+  TOWER_MAX,
+  TOWER_MIN,
+} from './datum';
 import { InkEdges } from './ink';
 import { usePalette } from './palette';
-import { BlobShadow } from './shading';
 
 /**
  * The structural shell — slab, wall, column (bible 02's first three words of
  * the five-word structural language). Curtain and plinth live elsewhere:
  * the curtain in `Facade.tsx`, the plinth in `primitives.tsx`.
+ *
+ * REVISION B. Until now this file built one 8 × 6 × 3.4 m box and the eight
+ * levels bible 02 legislated were faked by swapping room contents into that
+ * single volume — at the lobby station the whole site was one featureless grey
+ * cuboid. This builds the section for real: eight plates at the elevations
+ * `datum.ts` fixes, fourteen columns running the full 24.1 m unbroken, and a
+ * perimeter made of upstand bands and piers rather than four solid planes.
+ *
+ * No elevation is stated here. Every number below is either read from
+ * `datum.ts` or derived from `FW`/`FD` and a named millimetre thickness.
  */
+
+/* ── Named thicknesses (bible 02 · Rams' chair: "an identity chapter that says
+      'thin' instead of '120 mm' is opinion, not specification") ───────────── */
+
+/** Perimeter walls, 120 mm — honest about being model walls (bible 02 · Wall). */
+const WALL_T = 0.12;
+/** The curtain's clear opening: 55 % of the facade, centred (bible 02 · Curtain). */
+const CURTAIN_HALF = (FW * 0.55) / 2;
+/** Intermediate pier, 400 mm — twice the column, so it reads as wall not column. */
+const PIER_W = 0.4;
+/** Corner pier, 800 mm — its inner face lands on the 0.4 m column offset. */
+const CORNER_PIER_W = 0.8;
+/** Upstand band above each plate. Capped so a tall storey does not get a wall. */
+const SPANDREL_MAX = 0.9;
+const SPANDREL_RATIO = 0.28;
+/** The resin plates hold 50 mm inside the wall line so a shadow gap reads all
+ *  the way around — the model-maker's reveal (bible 02 · Slab). Concrete plates
+ *  land flush: "its edge lands flush on the wall line, a drawn section come true." */
+const RESIN_REVEAL = 0.05;
+
+/** A level thinned toward line under isolate (bible 05). Not zero: it is a
+ *  change of line weight and opacity, and the mass must still be *there*. */
+export const LEVEL_LINE = 0.12;
+
+/* ── Geometry helpers ───────────────────────────────────────────────────── */
+
+interface Rect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/** An axis-aligned box given by its two opposite corners, baked in world space
+ *  so a whole level's worth of them can be merged into one buffer. */
+function boxBetween(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number,
+): THREE.BufferGeometry | null {
+  const w = x1 - x0;
+  const h = y1 - y0;
+  const d = z1 - z0;
+  if (w <= 1e-4 || h <= 1e-4 || d <= 1e-4) return null;
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return g;
+}
+
+/** Merge and drop the parts — one mesh, one draw call, per level. */
+function weld(parts: (THREE.BufferGeometry | null)[]): THREE.BufferGeometry | null {
+  const solid = parts.filter((p): p is THREE.BufferGeometry => p !== null);
+  if (!solid.length) return null;
+  if (solid.length === 1) return solid[0];
+  const merged = mergeGeometries(solid);
+  solid.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * A plate rectangle with a rectangular void, as a flat `THREE.Shape` — the
+ * generalisation of the old `SlabCutRim`. The winding rule is the whole point
+ * and the reason this is written down once: the outer contour runs one way and
+ * the hole must run the *other*, or `ShapeGeometry` silently triangulates a
+ * solid lid over the opening and the void quietly disappears.
+ *
+ * The slabs below do NOT use this — see `slabGeometry` for why — but the sheet
+ * cut and any true cut-plane / hatch overlay is exactly this shape, so the rule
+ * lives here rather than being rediscovered.
+ */
+export function plateShapeWithVoid(plate: Rect, hole: Rect | null): THREE.Shape {
+  const s = new THREE.Shape();
+  /* Outer contour, counter-clockwise in the shape's own XY. */
+  s.moveTo(plate.x0, plate.z0);
+  s.lineTo(plate.x1, plate.z0);
+  s.lineTo(plate.x1, plate.z1);
+  s.lineTo(plate.x0, plate.z1);
+  s.closePath();
+  if (hole) {
+    /* Hole must be the opposite winding (clockwise) or the lid comes back. */
+    const p = new THREE.Path();
+    p.moveTo(hole.x0, hole.z0);
+    p.lineTo(hole.x0, hole.z1);
+    p.lineTo(hole.x1, hole.z1);
+    p.lineTo(hole.x1, hole.z0);
+    p.closePath();
+    s.holes.push(p);
+  }
+  return s;
+}
+
+/**
+ * A floor plate with the atrium cut through it, built as **four boxes around
+ * the void** rather than as shape planes.
+ *
+ * The choice, stated because it is a bible detail and not a taste call: the
+ * plate edge is "a drawn section come true" (bible 02 · Slab), and the section
+ * is read at the lobby station, in orthographic projection, almost exactly on
+ * edge. A `ShapeGeometry` is a flat plane with no thickness, so the option of
+ * two shape planes plus a reveal band would need three meshes to say what one
+ * box says, and its edge ink would draw the plate outline *twice* at whatever
+ * separation the band happened to have — while an on-edge ortho view of a
+ * zero-thickness plane collapses to nothing at all. Four boxes give the plate a
+ * real 100 mm silhouette, two parallel ink lines top and bottom (which *is* the
+ * drawn plate edge), a real reveal face inside the atrium, and a shadow that is
+ * not a sliver. The price is four internal joints per plate; those are
+ * construction joints in a poured slab, which is an honest mark to leave.
+ *
+ * The four are welded into one buffer, so a plate still costs one draw call.
+ */
+function slabGeometry(plate: Rect, y0: number, y1: number, hole: Rect | null): THREE.BufferGeometry | null {
+  if (!hole) return boxBetween(plate.x0, plate.x1, y0, y1, plate.z0, plate.z1);
+  return weld([
+    boxBetween(plate.x0, hole.x0, y0, y1, plate.z0, plate.z1), // west strip
+    boxBetween(hole.x1, plate.x1, y0, y1, plate.z0, plate.z1), // east strip
+    boxBetween(hole.x0, hole.x1, y0, y1, plate.z0, hole.z0), // north strip
+    boxBetween(hole.x0, hole.x1, y0, y1, hole.z1, plate.z1), // south strip
+  ]);
+}
+
+/* ── The perimeter ──────────────────────────────────────────────────────── */
+
+/**
+ * Four unbroken 24 m planes would be structurally honest and visually fatal:
+ * from every station the outer face would occlude the whole section, and the
+ * building would be the grey cuboid Revision B exists to end. So the perimeter
+ * is drawn the way a concrete frame is actually built — an upstand band cast on
+ * each plate, piers standing on the band at the column lines, and open air
+ * between. You read *through* the building at every level, which is the only
+ * way eight slab edges can be counted at all.
+ */
+interface FaceSpec {
+  id: 'n' | 's' | 'e' | 'w';
+  /** Which axis the face runs along. */
+  along: 'x' | 'z';
+  /** The face's centre plane on the other axis. */
+  at: number;
+  /** Solid runs of the upstand band, in `along` coordinates. */
+  runs: [number, number][];
+  /** Piers, standing on the band and rising to the plate above. */
+  piers: [number, number][];
+}
+
+function faceSpecs(): FaceSpec[] {
+  const hx = FW / 2;
+  const hz = FD / 2;
+  /* Walls sit *inside* the footprint line, so the outer face is the line the
+     concrete plates land flush on. East/west stop clear of north/south. */
+  const ez = hz - WALL_T;
+  const mid: [number, number] = [-PIER_W / 2, PIER_W / 2];
+  const c = CORNER_PIER_W;
+  return [
+    {
+      id: 'n',
+      along: 'x',
+      at: -hz + WALL_T / 2,
+      runs: [[-hx, hx]],
+      /* North is the thesis face (bible 02) and carries the extra centre pier. */
+      piers: [[-hx, -hx + c], mid, [hx - c, hx]],
+    },
+    {
+      id: 's',
+      along: 'x',
+      at: hz - WALL_T / 2,
+      /* The curtain's bay is left open at every level, not just the lobby:
+         the atrium stands behind it, and the whole point of the slot is that
+         eight plate edges and unbroken structure read through one plane of
+         glass. Agent FACADE owns whatever fills it. */
+      runs: [
+        [-hx, -CURTAIN_HALF],
+        [CURTAIN_HALF, hx],
+      ],
+      piers: [
+        [-hx, -hx + c],
+        [hx - c, hx],
+      ],
+    },
+    {
+      id: 'w',
+      along: 'z',
+      at: -hx + WALL_T / 2,
+      runs: [[-ez, ez]],
+      piers: [
+        [-ez, -ez + c],
+        [ez - c, ez],
+      ],
+    },
+    {
+      id: 'e',
+      along: 'z',
+      at: hx - WALL_T / 2,
+      runs: [[-ez, ez]],
+      piers: [
+        [-ez, -ez + c],
+        [ez - c, ez],
+      ],
+    },
+  ];
+}
+
+/** The perimeter for one level, welded into a single buffer. */
+function wallGeometry(id: FloorId, base: number): THREE.BufferGeometry | null {
+  const head = ceilY(id);
+  /* The roof has nothing above it and Rams' chair deleted the parapet, so R
+     carries no wall at all — the columns simply stand past the deck. */
+  if (head <= base + 1e-3) return null;
+  const band = Math.min(SPANDREL_MAX, (head - base) * SPANDREL_RATIO);
+  const parts: (THREE.BufferGeometry | null)[] = [];
+  for (const f of faceSpecs()) {
+    const put = (a: number, b: number, y0: number, y1: number) => {
+      parts.push(
+        f.along === 'x'
+          ? boxBetween(a, b, y0, y1, f.at - WALL_T / 2, f.at + WALL_T / 2)
+          : boxBetween(f.at - WALL_T / 2, f.at + WALL_T / 2, y0, y1, a, b),
+      );
+    };
+    for (const [a, b] of f.runs) put(a, b, base, base + band);
+    /* Piers stand *on* the band rather than through it: coplanar overlapping
+       boxes would z-fight and would draw a joint line where there is no joint. */
+    for (const [a, b] of f.piers) put(a, b, base + band, head);
+  }
+  return weld(parts);
+}
+
+/* ── The whole tower, built once ────────────────────────────────────────── */
+
+interface TowerGeometry {
+  slabs: Partial<Record<FloorId, THREE.BufferGeometry>>;
+  walls: Partial<Record<FloorId, THREE.BufferGeometry>>;
+  column: THREE.BufferGeometry;
+}
+
+/** The atrium as a rect (bible/datum: a light slot behind the south curtain). */
+const ATRIUM_RECT: Rect = {
+  x0: ATRIUM.x - ATRIUM.w / 2,
+  x1: ATRIUM.x + ATRIUM.w / 2,
+  z0: ATRIUM.z - ATRIUM.d / 2,
+  z1: ATRIUM.z + ATRIUM.d / 2,
+};
+
+/** With the poché open the lobby plate opens with it, or it re-lids the cut
+ *  from above (bible 03/04 · cut-reveal). Same component, wider void. */
+const LOBBY_CUT: Rect = { x0: -3.6, x1: 3.6, z0: -2.8, z1: 2.8 };
+
+function buildTower(basementOpen: boolean): TowerGeometry {
+  const slabs: Partial<Record<FloorId, THREE.BufferGeometry>> = {};
+  const walls: Partial<Record<FloorId, THREE.BufferGeometry>> = {};
+  for (const lvl of LEVELS) {
+    const inset = lvl.slab === 'resin' ? RESIN_REVEAL : 0;
+    const plate: Rect = {
+      x0: -FW / 2 + inset,
+      x1: FW / 2 - inset,
+      z0: -FD / 2 + inset,
+      z1: FD / 2 - inset,
+    };
+    /* Below grade the plates are solid — the atrium is a *daylight* slot and
+       stops at the ground. From L0 up every plate carries the opening. */
+    const belowGrade = lvl.floorY < 0;
+    const hole = belowGrade ? null : lvl.id === 'L0' && basementOpen ? LOBBY_CUT : ATRIUM_RECT;
+    const g = slabGeometry(plate, lvl.floorY - lvl.slabT, lvl.floorY, hole);
+    if (g) slabs[lvl.id] = g;
+    const w = wallGeometry(lvl.id, lvl.floorY);
+    if (w) walls[lvl.id] = w;
+  }
+  /* One geometry for all fourteen columns — they are identical by law. */
+  const column = new THREE.BoxGeometry(COLUMN_SIZE, TOWER_MAX - TOWER_MIN, COLUMN_SIZE);
+  return { slabs, walls, column };
+}
+
+function disposeTower(t: TowerGeometry) {
+  Object.values(t.slabs).forEach((g) => g?.dispose());
+  Object.values(t.walls).forEach((g) => g?.dispose());
+  t.column.dispose();
+}
+
+/* ── Presence ───────────────────────────────────────────────────────────── */
+
+/**
+ * Isolate (bible 05): "the selected floor holding full presence while the rest
+ * of the building thins toward line. Isolation is a change of line weight and
+ * opacity, not of position — nothing flies apart."
+ *
+ * At rest every level is present. Enter a room and its own level holds while
+ * the rest drop to `LEVEL_LINE`; the edge ink is untouched, so what survives is
+ * the drawing. The roof is the exception the codebase already carried: its
+ * exhibit stands ON the solid building, so nothing thins beneath it.
+ */
+export function levelPresence(level: FloorId, enteredRoom: RoomId | null): number {
+  if (enteredRoom === null || enteredRoom === 'roof') return 1;
+  return floorOfRoom(enteredRoom) === level ? 1 : LEVEL_LINE;
+}
+
+/**
+ * A transparent mesh in three.js still casts a full-strength shadow, so a
+ * ghosted level would throw a solid black shadow across the sheet. Below this
+ * the mesh is a drawing, and a drawing does not cast.
+ */
+const SHADOW_FLOOR = 0.5;
+
+/* ── The shell ──────────────────────────────────────────────────────────── */
 
 export interface ShellProps {
   /** 0 = footprint line only, 1 = full extrude. */
   extrude: number;
-  /** Wall head height at the current extrusion. */
-  wallH: number;
-  /** Mass opacity — isolate and the exit's wireframe register. */
-  opacity: number;
-  /** True while the shell is thinned toward line (a room holds the frame). */
-  fade: boolean;
-  /** The lobby slab is cut away so the opened poché reads from above. */
-  basementOpen: boolean;
+  /**
+   * LEGACY (pre-Revision-B). Wall head height of the single 3.4 m box. The
+   * tower's heights come from `datum.ts`; this is accepted and ignored so the
+   * existing caller keeps compiling.
+   */
+  wallH?: number;
+  /** LEGACY. Whole-mass opacity. Used only when `enteredRoom` is not supplied. */
+  opacity?: number;
+  /** LEGACY. Thinned-toward-line flag; superseded by per-level presence. */
+  fade?: boolean;
+  /** The lobby plate opens with the poché so the cut is not re-lidded. */
+  basementOpen?: boolean;
+  /**
+   * The room whose station the visitor occupies. Supplying this switches the
+   * shell to per-level presence (`levelPresence`) and makes `opacity`/`fade`
+   * inert. `undefined` = the caller has not been updated yet.
+   */
+  enteredRoom?: RoomId | null;
+  /** Exit undraw: a global multiplier on presence (solid → wireframe). */
+  teardownFill?: number;
 }
 
-export function Shell({ extrude, wallH, opacity, fade, basementOpen }: ShellProps) {
+export function Shell({
+  extrude,
+  opacity = 1,
+  fade = false,
+  basementOpen = false,
+  enteredRoom,
+  teardownFill = 1,
+}: ShellProps) {
   const pal = usePalette();
+  const tower = useMemo(() => buildTower(basementOpen), [basementOpen]);
+  useEffect(() => () => disposeTower(tower), [tower]);
+
   if (extrude <= 0.02) return null;
+
+  /* Two regimes, one shell. Until `BuildingMass` passes `enteredRoom` the old
+     whole-mass opacity still drives everything, so nothing regresses. */
+  const legacy = enteredRoom === undefined;
+  const alphaOf = (id: FloorId) =>
+    legacy ? opacity : levelPresence(id, enteredRoom ?? null) * teardownFill;
+  /* The columns are the only members that touch both the ground and the roof,
+     "and that continuity is visible" (bible 02) — they do not belong to a level
+     and are not thinned by one. Only the teardown dissolves them. */
+  const columnAlpha = legacy ? opacity : teardownFill;
+  const writes = (a: number) => a >= SHADOW_FLOOR && !fade;
+
   return (
-    <>
-      {/* Slabs — ground plate omitted when the basement cut is open so the
-          chamber reads through the hatch; mid plate also opens so it cannot
-          re-lid the poché from above (bible 03/04 cut-reveal). */}
-      {!basementOpen && (
-        <mesh position={[0, 0.05, 0]}>
-          <boxGeometry args={[FW, 0.1, FD]} />
-          <meshStandardMaterial
-            color={pal.concrete}
-            roughness={0.85}
-            transparent
-            opacity={opacity}
-            depthWrite={!fade}
-          />
-          <InkEdges />
-        </mesh>
-      )}
-      {basementOpen && <SlabCutRim fade={fade} opacity={opacity} />}
-      {!basementOpen && (
-        <mesh position={[0, wallH * 0.55, 0]}>
-          <boxGeometry args={[FW * 0.98, 0.08, FD * 0.98]} />
-          <meshStandardMaterial
-            color={pal.resin}
-            roughness={0.7}
-            transparent
-            opacity={opacity}
-            depthWrite={!fade}
-          />
-          <InkEdges />
-        </mesh>
-      )}
-      <mesh position={[0, wallH, 0]}>
-        <boxGeometry args={[FW, 0.12, FD]} />
-        <meshStandardMaterial
-          color={pal.concrete}
-          roughness={0.8}
-          transparent
-          opacity={opacity}
-          depthWrite={!fade}
-        />
-        <InkEdges />
-      </mesh>
+    /* The boot still drives `extrude`; scaling the section's height by it grows
+       the whole tower out of the sheet in one gesture. Re-semanticising this
+       into a per-level stagger (plates landing one after another) is a later
+       wave's job — this keeps the boot reading and costs nothing. */
+    <group name="tower" scale={[1, extrude, 1]}>
+      {LEVELS.map((lvl) => {
+        const a = alphaOf(lvl.id);
+        const cast = a >= SHADOW_FLOOR;
+        const slab = tower.slabs[lvl.id];
+        const wall = tower.walls[lvl.id];
+        const resin = lvl.slab === 'resin';
+        return (
+          <group key={lvl.id}>
+            {slab && (
+              <mesh
+                name={`slab-${lvl.id}`}
+                geometry={slab}
+                castShadow={cast}
+                receiveShadow={cast}
+              >
+                <meshStandardMaterial
+                  color={resin ? pal.resin : pal.concrete}
+                  roughness={resin ? 0.7 : 0.85}
+                  transparent={a < 1}
+                  opacity={a}
+                  depthWrite={writes(a)}
+                />
+                <InkEdges role="slab" />
+              </mesh>
+            )}
+            {wall && (
+              <mesh name={`wall-${lvl.id}`} geometry={wall} castShadow={cast}>
+                <meshStandardMaterial
+                  color={pal.concrete}
+                  roughness={0.88}
+                  transparent={a < 1}
+                  opacity={a}
+                  depthWrite={writes(a)}
+                />
+                <InkEdges role="wall" />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
 
-      {/* Walls */}
-      <Wall x={0} z={-FD / 2} w={FW} h={wallH} d={0.12} opacity={opacity} fade={fade} />
-      <Wall x={0} z={FD / 2} w={FW} h={wallH} d={0.12} opacity={opacity} fade={fade} />
-      <Wall x={-FW / 2} z={0} w={0.12} h={wallH} d={FD} opacity={opacity} fade={fade} />
-      <Wall x={FW / 2} z={0} w={0.12} h={wallH} d={FD} opacity={opacity} fade={fade} />
-
-      {/* Columns */}
-      {[
-        [-FW / 2 + 0.4, FD / 2 - 0.4],
-        [FW / 2 - 0.4, FD / 2 - 0.4],
-        [-FW / 2 + 0.4, -FD / 2 + 0.4],
-        [FW / 2 - 0.4, -FD / 2 + 0.4],
-      ].map(([cx, cz], i) => (
-        <group key={i}>
-          <mesh position={[cx, wallH / 2, cz]}>
-            <boxGeometry args={[0.22, wallH, 0.22]} />
-            <meshStandardMaterial
-              color={pal.alum}
-              roughness={0.45}
-              metalness={0.1}
-              transparent
-              opacity={opacity}
-              depthWrite={!fade}
-            />
-            <InkEdges />
-          </mesh>
-          {/* Column diagonals on the lobby floor (bible 06 shadow catalogue) */}
-          {!fade && <BlobShadow position={[cx, 0.03, cz]} width={0.62} depth={0.62} opacity={0.34} />}
-        </group>
+      {/* Fourteen columns, each one box from foundation underside to crown head.
+          Continuity is the whole claim, so nothing is allowed to split them. */}
+      {COLUMN_XZ.map(([cx, cz], i) => (
+        <mesh
+          key={`${cx}:${cz}`}
+          name={`col-${String(i).padStart(2, '0')}`}
+          geometry={tower.column}
+          position={[cx, (TOWER_MIN + TOWER_MAX) / 2, cz]}
+          castShadow={columnAlpha >= SHADOW_FLOOR}
+        >
+          <meshStandardMaterial
+            color={pal.alum}
+            roughness={0.45}
+            metalness={0.1}
+            transparent={columnAlpha < 1}
+            opacity={columnAlpha}
+            depthWrite={writes(columnAlpha)}
+          />
+          <InkEdges role="wall" />
+        </mesh>
       ))}
-    </>
+    </group>
   );
 }
 
+/**
+ * A free-standing wall segment. Retained for call sites outside the tower's
+ * perimeter (the shell builds its own faces from `faceSpecs`).
+ */
 export function Wall({
   x,
   z,
@@ -124,56 +480,75 @@ export function Wall({
 }) {
   const pal = usePalette();
   return (
-    <mesh position={[x, h / 2, z]}>
+    <mesh position={[x, h / 2, z]} castShadow={opacity >= SHADOW_FLOOR}>
       <boxGeometry args={[w, h, d]} />
       <meshStandardMaterial
         color={pal.concrete}
         roughness={0.88}
-        transparent
+        transparent={opacity < 1}
         opacity={opacity}
         depthWrite={!fade}
       />
-      <InkEdges />
+      <InkEdges role="wall" />
     </mesh>
   );
 }
 
-/** Lobby slab with a rectangular opening — the cut that lets B1/B2 read
- *  through grade while leaving a sleeved rim (bible 04 · B1 ceiling). */
-export function SlabCutRim({ fade, opacity }: { fade: boolean; opacity: number }) {
-  const pal = usePalette();
-  /* Hole spans the full chamber so risers are not clipped by the rim. */
-  const HOLE_W = 7.2;
-  const HOLE_D = 5.6;
-  const shape = useMemo(() => {
-    const s = new THREE.Shape();
-    /* Outer CCW */
-    s.moveTo(-FW / 2, -FD / 2);
-    s.lineTo(FW / 2, -FD / 2);
-    s.lineTo(FW / 2, FD / 2);
-    s.lineTo(-FW / 2, FD / 2);
-    s.closePath();
-    /* Hole must be opposite winding (CW) or ShapeGeometry draws a solid lid. */
-    const hole = new THREE.Path();
-    hole.moveTo(-HOLE_W / 2, -HOLE_D / 2);
-    hole.lineTo(-HOLE_W / 2, HOLE_D / 2);
-    hole.lineTo(HOLE_W / 2, HOLE_D / 2);
-    hole.lineTo(HOLE_W / 2, -HOLE_D / 2);
-    hole.closePath();
-    s.holes.push(hole);
-    return s;
-  }, []);
+/**
+ * A plate with a rectangular void, standing alone — the same four-box solid the
+ * tower's slabs are made of, for anything that needs one outside the section.
+ */
+export function SlabWithVoid({
+  name,
+  plate,
+  hole,
+  y0,
+  y1,
+  color,
+  roughness = 0.85,
+  presence = 1,
+}: {
+  name?: string;
+  plate: Rect;
+  hole: Rect | null;
+  /** Underside and top of the plate. */
+  y0: number;
+  y1: number;
+  color: string;
+  roughness?: number;
+  presence?: number;
+}) {
+  /* Keyed on the rects' numbers, not their identity, so an inlined literal
+     prop does not rebuild (and leak) a buffer on every render. */
+  const { x0, x1, z0, z1 } = plate;
+  const hx0 = hole?.x0;
+  const hx1 = hole?.x1;
+  const hz0 = hole?.z0;
+  const hz1 = hole?.z1;
+  const geometry = useMemo(() => {
+    const cut =
+      hx0 !== undefined && hx1 !== undefined && hz0 !== undefined && hz1 !== undefined
+        ? { x0: hx0, x1: hx1, z0: hz0, z1: hz1 }
+        : null;
+    return slabGeometry({ x0, x1, z0, z1 }, y0, y1, cut);
+  }, [x0, x1, z0, z1, y0, y1, hx0, hx1, hz0, hz1]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  if (!geometry) return null;
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-      <shapeGeometry args={[shape]} />
+    <mesh
+      name={name}
+      geometry={geometry}
+      castShadow={presence >= SHADOW_FLOOR}
+      receiveShadow={presence >= SHADOW_FLOOR}
+    >
       <meshStandardMaterial
-        color={pal.concrete}
-        roughness={0.85}
-        transparent
-        opacity={opacity}
-        depthWrite={!fade}
-        side={THREE.DoubleSide}
+        color={color}
+        roughness={roughness}
+        transparent={presence < 1}
+        opacity={presence}
+        depthWrite={presence >= SHADOW_FLOOR}
       />
+      <InkEdges role="slab" />
     </mesh>
   );
 }

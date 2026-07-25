@@ -22,35 +22,76 @@ export type ViewPreset =
   | 'library'
   | 'roof';
 
-const PRESETS: Record<
-  ViewPreset,
-  { position: [number, number, number]; lookAt: [number, number, number]; zoom: number }
-> = {
-  // Zooms are px-per-meter against drei's pixel frustum; values are tuned to
-  // the concept-sheet compositions (composition wins over coordinates).
-  boot: { position: [18, 22, 18], lookAt: [0, 1, 0], zoom: 28 },
-  lobby: { position: [14, 10, 14], lookAt: [0, 1.4, 0], zoom: 55 },
-  // Laboratory stations (bible 05 relationships: iotbay mirrors crowd,
-  // farm/gundam raised diagonals, ephemeral the one frontal presentation).
-  crowd: { position: [4.5, 4.5, 6.5], lookAt: [0, 1.25, -1.2], zoom: 280 },
-  iotbay: { position: [-4.5, 4.0, 6.5], lookAt: [0, 1.05, 1.35], zoom: 230 },
-  farm: { position: [6.2, 6.0, 6.5], lookAt: [1.7, 2.8, -1.0], zoom: 260 },
-  gundam: { position: [-6.2, 6.0, 6.5], lookAt: [-1.9, 2.75, -0.9], zoom: 300 },
-  ephemeral: { position: [-0.1, 4.8, 9.5], lookAt: [-0.1, 2.8, 1.3], zoom: 270 },
+interface Station {
+  position: [number, number, number];
+  lookAt: [number, number, number];
+  /**
+   * Fixed px-per-metre. Correct for a detail station, where the subject is one
+   * exhibit of constant size and the frame should simply hold it at a readable
+   * scale on any screen.
+   */
+  zoom?: number;
+  /**
+   * Metres of world the frame must contain, vertically. Correct for a station
+   * whose subject is the whole tower, because drei's orthographic frustum is
+   * pixel-based — `visible world height = viewport height in px / zoom` — so a
+   * fixed zoom composed at one viewport crops the building at a shorter one and
+   * has no way to recover. Resolved to a zoom at travel time against the live
+   * viewport. Takes precedence over `zoom`.
+   */
+  fitHeight?: number;
+}
+
+/**
+ * The station canon (bible 05). Revision B recomposed every one of them: the
+ * building went from a 3.4 m box to a 24.1 m section, and all thirteen stations
+ * had been aimed inside the old box — every `lookAt` sat between y = 0.95 and
+ * 4.1, which is now the lobby's ankles.
+ *
+ * Detail stations are stated as their subject's world position, which is
+ * `floorY(level)` from `datum.ts` plus the exhibit's floor-local offset from
+ * `anchors.ts` — so a storey height can move and the camera follows.
+ */
+const PRESETS: Record<ViewPreset, Station> = {
+  // The maquette whole, high diagonal. At this elevation (40.8°) the tower's
+  // on-screen vertical extent is H·cos θ + D·sin θ ≈ 24.1·0.757 + 9.9·0.653
+  // ≈ 24.7 m; 29 m of frame gives it air on both ends without losing the crown.
+  boot: { position: [18, 22, 18], lookAt: [0, 5.5, 0], fitHeight: 29 },
+  // The reading distance, and the cut the whole rebuild is judged on. Dropped
+  // from the old ~35° elevation to 29.5° so the section reads *tall* rather
+  // than looked-down-upon, and aimed above the mass centroid (5.55) so the
+  // building sits in the lower two-thirds with sky above it. In parallel
+  // projection there is no convergence to borrow monumentality from — it has to
+  // come from where the mass sits in the frame.
+  lobby: { position: [15, 12, 15], lookAt: [0, 6.8, 0], fitHeight: 30 },
+  // Laboratory stations (bible 05 relationships preserved: iotbay mirrors
+  // crowd across the short axis, farm/gundam raised diagonals, ephemeral the
+  // one frontal presentation). L2 exhibits stand at y = 7.0, L3 at y = 10.1.
+  crowd: { position: [2.65, 10.95, 7.15], lookAt: [-1.85, 7.7, -0.55], zoom: 280 },
+  iotbay: { position: [-2.85, 10.45, 5.65], lookAt: [1.65, 7.5, 0.5], zoom: 230 },
+  farm: { position: [4.1, 14.1, 6.5], lookAt: [-0.4, 10.9, -1.0], zoom: 260 },
+  gundam: { position: [-6.9, 14.1, 6.4], lookAt: [-2.6, 10.85, -1.0], zoom: 300 },
+  ephemeral: { position: [2.2, 12.9, 7.2], lookAt: [2.2, 10.9, -1.0], zoom: 270 },
   // The one frontal hall — subStop pans it in hard stops (bible 05).
-  timeline: { position: [0, 3.2, 14], lookAt: [0, 0.95, 0], zoom: 240 },
-  // Below grade, into the opened poché — sit above the cut sheet (not under
-  // the paper outside the hatch) and pull back so the chamber stays inside
-  // the ortho frustum on common viewports.
-  core: { position: [8, 1.5, 8], lookAt: [0, -1.0, -0.5], zoom: 105 },
+  timeline: { position: [0, 7.08, 14], lookAt: [0, 4.83, 0], zoom: 240 },
+  // Below grade, into the permanently opened poché. Sits above the cut sheet,
+  // looking down into the excavation rather than under the paper.
+  core: { position: [8, 0.3, 8], lookAt: [0, -2.2, -0.5], zoom: 105 },
   // Deeper still — twice-diminished light, one aisle.
-  server: { position: [6, -1.6, 6], lookAt: [-0.2, -1.5, -1.2], zoom: 165 },
+  server: { position: [6.0, -5.8, 6.0], lookAt: [-0.2, -5.7, -1.2], zoom: 165 },
   // The records floor, and its one pan west to the reading desk.
-  archive: { position: [4.5, 4.9, 7], lookAt: [0.4, 2.75, -0.5], zoom: 240 },
-  library: { position: [2.5, 4.6, 7], lookAt: [-1.7, 2.5, 0.7], zoom: 290 },
-  // High frontal: the building below the frame's waist, fog above.
-  roof: { position: [0, 7.5, 11], lookAt: [0, 4.1, 0], zoom: 190 },
+  archive: { position: [4.5, 16.0, 7.0], lookAt: [0.4, 13.85, -0.5], zoom: 240 },
+  library: { position: [2.5, 15.7, 7.0], lookAt: [-1.7, 13.6, 0.7], zoom: 290 },
+  // High frontal: the building below the frame's waist, fog above. Aimed above
+  // the crown so the roof deck lands low and the air over it is the subject.
+  roof: { position: [0, 22, 12], lookAt: [0, 15.8, 0], fitHeight: 15 },
 };
+
+/** Resolve a station's zoom against the live viewport (see `fitHeight`). */
+function stationZoom(s: Station, viewportH: number): number {
+  if (s.fitHeight) return viewportH / s.fitHeight;
+  return s.zoom ?? 55;
+}
 
 
 
@@ -79,10 +120,12 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
     const target = {
       position: [base.position[0] + stopX, base.position[1], base.position[2]] as const,
       lookAt: [base.lookAt[0] + stopX, base.lookAt[1], base.lookAt[2]] as const,
-      zoom: base.zoom,
+      zoom: stationZoom(base, size.height),
     };
     // Frustum stays drei's pixel-based default (left/right/top/bottom from
-    // viewport size); station zooms are calibrated in px-per-meter against it.
+    // viewport size). Detail stations are calibrated in px-per-metre against
+    // it; whole-tower stations resolve their zoom from `fitHeight` here, which
+    // is why `size` has to stay in this effect's dependency list.
 
     if (reducedMotion) {
       cam.position.set(...target.position);
@@ -147,9 +190,12 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       ref={camRef}
       makeDefault
       position={PRESETS.boot.position}
-      zoom={PRESETS.boot.zoom}
+      zoom={28}
       near={0.1}
-      far={200}
+      /* The sheet is 400 m across, and at the roof station its far edge sits
+         ~199 m along the view axis — the old far plane of 200 clipped the paper
+         out from under the building by a metre. */
+      far={400}
     />
   );
 }

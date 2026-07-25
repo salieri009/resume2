@@ -89,13 +89,21 @@ export const BAY_Z = [-2.6, 0, 2.6];
 export const COLUMN_SIZE = 0.22;
 
 /**
- * Fourteen columns on the perimeter of the grid — the centre intersection is
- * left out so the floor plates stay clear for their exhibits. Every one of them
- * runs TOWER_MIN → TOWER_MAX unbroken: "the columns are the only members that
- * touch both the ground and the roof, and that continuity is visible."
+ * Twelve columns, on the perimeter of the grid only — every intersection where
+ * x is an outer bay line OR z is. The three inner intersections (x = ±1.8 and
+ * 0 at z = 0) are omitted deliberately: z = 0 is the middle of a six-metre
+ * depth, not an edge, so a column there would stand in the centre of every
+ * floor plate and pierce the exhibits standing on it. The perimeter ring reads
+ * as a colonnade; a column in the middle of a room reads as an obstruction.
+ *
+ * Every one of them runs TOWER_MIN → TOWER_MAX unbroken: "the columns are the
+ * only members that touch both the ground and the roof, and that continuity is
+ * visible" (bible 02).
  */
 export const COLUMN_XZ: [number, number][] = BAY_X.flatMap((x) =>
-  BAY_Z.filter((z) => !(x === 0 && z === 0)).map((z) => [x, z] as [number, number]),
+  BAY_Z.filter((z) => Math.abs(x) === 3.6 || Math.abs(z) === 2.6).map(
+    (z) => [x, z] as [number, number],
+  ),
 );
 
 /**

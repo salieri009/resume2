@@ -24,16 +24,27 @@ export interface RoomAnchor extends ExhibitSpot {
   note: [number, number, number];
 }
 
+/**
+ * The clear zone on a floor plate, after the structure takes its share:
+ * x ∈ [−3.49, 3.49] and z ∈ [−2.49, 2.49] (the 220 mm columns on the ±3.6 and
+ * ±2.6 bay lines), less the atrium slot from z = 1.5 south. Everything below is
+ * laid out inside it, checked against the plinth footprints above.
+ */
 export const LAB_ANCHORS: Partial<Record<RoomId, RoomAnchor>> = {
-  // L2 — the two ground-register laboratories, set on a diagonal so neither
-  // sits in the other's elevation.
-  crowd: { level: 'L2', offset: [-1.9, 0, -1.3], note: [1.7, 0.9, 1.2] },
-  iotbay: { level: 'L2', offset: [1.7, 0, 0.4], note: [1.9, 0.9, 0.95] },
-  // L3 — three exhibits on one plate: the house west, the greenhouse centre-
-  // north, the pavilion east where the curtain light reaches it.
-  gundam: { level: 'L3', offset: [-2.4, 0, -1.0], note: [0.9, 1.3, 0.8] },
-  farm: { level: 'L3', offset: [0.2, 0, -1.8], note: [1.2, 1.5, 1.0] },
-  ephemeral: { level: 'L3', offset: [2.6, 0, 0.2], note: [1.3, 1.4, 1.1] },
+  // L2 — two laboratories on one plate, offset in x so neither stands in the
+  // other's elevation. Crowd sits west; its training annex hangs 0.2 m *past*
+  // the west facade, through an open bay between piers. That is not a
+  // collision, it is the room's argument made structural: the annex is off the
+  // plinth because "training happens elsewhere, on rented ground", and outside
+  // the envelope is the most literal reading of elsewhere the building has.
+  crowd: { level: 'L2', offset: [-1.85, 0, -0.55], note: [1.7, 0.9, 1.2] },
+  iotbay: { level: 'L2', offset: [1.65, 0, 0.5], note: [1.9, 0.9, 0.95] },
+  // L3 — three exhibits in a row across the plate, on the one z line, so the
+  // upper laboratory floor reads as a gallery rather than a scatter: the house
+  // west, the greenhouse centre, the pavilion east.
+  gundam: { level: 'L3', offset: [-2.6, 0, -1.0], note: [0.9, 1.3, 0.8] },
+  farm: { level: 'L3', offset: [-0.4, 0, -1.0], note: [1.2, 1.5, 1.0] },
+  ephemeral: { level: 'L3', offset: [2.2, 0, -1.0], note: [1.3, 1.4, 1.1] },
 };
 
 /** World position of an exhibit — the level's floor plus its local offset. */

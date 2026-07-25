@@ -4,6 +4,7 @@ import type { Lang } from '../../data/types';
 import { useSite } from '../../building/SiteContext';
 import { LINKS, PROFILE } from '../../data/profile';
 import { STRINGS } from '../../data/strings';
+import { floorY } from '../datum';
 import { usePalette } from '../palette';
 import { BlobShadow, InkEdges } from '../primitives';
 
@@ -157,7 +158,9 @@ export function RoofPlate() {
   const plateMap = useIdentityPlateMap();
 
   return (
-    <group position={[0, 3.61, 0]}>
+    /* Standing on the roof deck. The two posts foot at local y = 0, so the
+       plate rides the deck surface with a 2 mm shim against coplanar faces. */
+    <group position={[0, floorY('R') + 0.002, 0]}>
       <BlobShadow position={[0, 0.012, 0.15]} width={1.4} depth={0.6} opacity={0.12} />
       <mesh position={[-0.4, 0.15, 0]}>
         <boxGeometry args={[0.04, 0.3, 0.04]} />

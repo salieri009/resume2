@@ -115,8 +115,11 @@ export function CrowdObservatory({ hover, entered, reducedMotion, onClick, onHov
       {/* The training annex — deliberately, measurably off the plinth.
           No riser, no conduit: training happens elsewhere, on rented ground. */}
       <group>
-        <BlobShadow position={[-2.05, -0.038, -1.5]} width={0.6} depth={0.6} opacity={0.15} />
-        <mesh position={[-2.05, 0.085, -1.5]}>
+        {/* Off the plinth means standing on the plate, not floating over it:
+            the annex foots at local y ≈ 0 like the plinth beside it, and its
+            shadow rides 6 mm above the slab instead of inside it. */}
+        <BlobShadow position={[-2.05, 0.006, -1.5]} width={0.6} depth={0.6} opacity={0.15} />
+        <mesh position={[-2.05, 0.126, -1.5]}>
           <boxGeometry args={[0.4, 0.25, 0.4]} />
           <meshStandardMaterial color={pal.alum} roughness={0.5} metalness={0.1} />
           <InkEdges />
@@ -124,12 +127,12 @@ export function CrowdObservatory({ hover, entered, reducedMotion, onClick, onHov
         {entered && (
           <>
             <Line
-              points={[v(-2.05, 0.215, -1.5), v(-2.05, 0.42, -1.5), v(-1.75, 0.42, -1.5)]}
+              points={[v(-2.05, 0.256, -1.5), v(-2.05, 0.46, -1.5), v(-1.75, 0.46, -1.5)]}
               color={pal.graphite}
               lineWidth={0.75}
             />
             <CaptionPlate
-              position={[-1.7, 0.42, -1.5]}
+              position={[-1.7, 0.46, -1.5]}
               lines={['TRAINING', 'JRDB → DVC → SAGEMAKER g5 → best.pt → CONTAINER']}
             />
           </>
