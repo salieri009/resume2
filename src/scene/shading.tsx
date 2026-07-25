@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { SUN_GROUND, SUN_RUN } from './SiteLights';
 
 /**
  * Authored shading — the shadow catalogue bible 06 fixes by *reading* rather
@@ -69,21 +70,54 @@ function softShadowTexture(): THREE.CanvasTexture {
 
 interface BlobShadowProps {
   position: [number, number, number];
-  /** Footprint of the shadow in meters. */
+  /** Footprint of the shadow in meters. With `rise`, `width` is measured ALONG
+   *  the sun's run and `depth` across it — see below. */
   width: number;
   depth: number;
   opacity?: number;
+  /**
+   * Height of the casting mass above this plane, in metres — the rake.
+   *
+   * Omitted (the default, and every one of the ~45 existing call sites in
+   * `rooms/**` and `Shell.tsx`), the blob is the round drop it has always
+   * been: `tail` is 0, `spin` is 0, the position is untouched and the plane is
+   * exactly `width × depth`. Nothing about today's look moves.
+   *
+   * Given a rise, the blob is raked to agree with the one sky. Until now every
+   * authored shadow in the building fell straight down while the real key
+   * (`SiteLights`) rakes from the south-east at 54.5°, so the drawn shadows and
+   * the lit ones pointed different ways. With a rise the blob is lengthened by
+   * `rise × SUN_RUN` down-sun, its centre walks half that tail with it, and the
+   * plane is spun about its own normal so the long axis lies on the sun's
+   * ground vector — a 3 m mass throws a 2.14 m tail to the north-west instead
+   * of a puddle. `width` then reads along the run and `depth` across it, and
+   * the tail is added to `width` by the component, so a caller still passes the
+   * mass's own footprint.
+   */
+  rise?: number;
 }
 
 /**
  * Authored model-shadow (bible 06 / roadmap §2): soft, pale, zero runtime
  * cost — the shadow of a maquette under diffuse skylights.
  */
-export function BlobShadow({ position, width, depth, opacity = 0.3 }: BlobShadowProps) {
+export function BlobShadow({ position, width, depth, opacity = 0.3, rise = 0 }: BlobShadowProps) {
   const tex = useMemo(() => softShadowTexture(), []);
+  const tail = rise * SUN_RUN;
+  const raked = tail > 1e-4;
+  const [gx, gz] = SUN_GROUND;
+  const pos: [number, number, number] = raked
+    ? [position[0] + (gx * tail) / 2, position[1], position[2] + (gz * tail) / 2]
+    : position;
+  /* Euler order XYZ means the matrix is Rx·Ry·Rz, so the z term is applied
+     first, in the plane's own frame — it spins the blob about its normal
+     *before* the plane is laid flat. Once flat, local +X → world +X and local
+     +Y → world −Z, so aligning local +X with the ground vector (gx, gz) wants
+     φ = atan2(−gz, gx): for [-0.8, -0.6] that is 143.13°. */
+  const spin = raked ? Math.atan2(-gz, gx) : 0;
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
-      <planeGeometry args={[width, depth]} />
+    <mesh rotation={[-Math.PI / 2, 0, spin]} position={pos}>
+      <planeGeometry args={[width + tail, depth]} />
       <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
     </mesh>
   );

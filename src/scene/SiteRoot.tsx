@@ -38,6 +38,33 @@ function SceneProbe() {
   return null;
 }
 
+/**
+ * The shadow map's update discipline — the single biggest performance risk in
+ * Revision B, and the reason it is a component rather than a line of setup.
+ *
+ * `gl.shadowMap.autoUpdate` defaults to true, which means every rendered frame
+ * re-renders the 2048² map. With `frameloop="demand"` that would be fine if
+ * frames only happened when the world changed — but `OrthoRig` calls
+ * `invalidate()` on every gsap tick, so a 1.35 s station move asks for ~80
+ * frames and would redraw the whole shadow map ~80 times for a change the
+ * shadow map cannot even see. A directional light's shadow is in *light* space;
+ * moving the camera cannot alter one texel of it.
+ *
+ * So `autoUpdate` is off (see `onCreated`) and the map is redrawn only when the
+ * geometry that casts it actually changes. `needsUpdate` is consumed and reset
+ * inside three's shadow pass, so it must be re-armed on every subsequent
+ * change — which is exactly what an effect keyed on a token gives us.
+ */
+function ShadowSync({ token }: { token: string }) {
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [gl, invalidate, token]);
+  return null;
+}
+
 function BootScene({
   reducedMotion,
   onComplete,
@@ -54,6 +81,11 @@ function BootScene({
       onExtrude={setExtrude}
       onInk={setInk}
     >
+      {/* The boot scales the whole tower out of the sheet, so its geometry
+          genuinely changes every frame for 1.8 s and the map genuinely has to
+          be redrawn every frame. That one-time cost is the honest price of the
+          construction gesture; it ends when the building does. */}
+      <ShadowSync token={`boot:${extrude.toFixed(3)}`} />
       <BuildingMass
         extrude={extrude}
         ink={ink}
@@ -86,6 +118,10 @@ function TeardownScene({
       onFill={setFill}
       onBlueprint={setBlueprint}
     >
+      {/* The undraw dissolves the mass; `teardownFill` crossing SHADOW_FLOOR is
+          a real geometry change (the shell stops casting), and the extrude
+          collapse is another. */}
+      <ShadowSync token={`end:${extrude.toFixed(3)}:${fill.toFixed(3)}`} />
       <BuildingMass
         extrude={extrude}
         ink={ink}
@@ -151,16 +187,39 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         orthographic
         frameloop="demand"
         flat
+        /* Percentage-closer filtering. `shadows="soft"` would be the obvious
+           spelling, but three 0.185 deleted PCFSoftShadowMap: its shadow pass
+           now warns "PCFSoftShadowMap has been deprecated. Using PCFShadowMap
+           instead." and silently reassigns the type on the first frame
+           (three.module.js ~9148). Asking for "soft" therefore buys a permanent
+           console warning and the identical renderer state, so this asks for
+           what it actually gets.
+
+           Either way the shadow's softness is texel size and nothing else —
+           `shadow.radius` is inert under PCF — so if it ever reads too crisp
+           the lever is a wider shadow camera in `SiteLights`, never a blur
+           pass. Postprocessing is banned (roadmap §4). */
+        shadows="percentage"
         dpr={[1, 1.75]}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.setClearColor(clear, 1);
+          // See `ShadowSync`. Without this the demand loop redraws a 2048² map
+          // on every camera tick.
+          gl.shadowMap.autoUpdate = false;
+          gl.shadowMap.needsUpdate = true;
         }}
       >
         <color attach="background" args={[clear]} />
         <Suspense fallback={null}>
           <PaletteProvider value={pal}>
             <SceneProbe />
+            {/* Every geometry change the resting scene can make: the phase swap
+                (boot / lobby / undraw), entering a room (which thins levels out
+                of casting and opens the lobby plate over the poché), and the
+                print switch, which rebuilds materials. Camera moves and hovers
+                are deliberately absent — they change no caster. */}
+            <ShadowSync token={`${phase}:${bootDone}:${enteredRoom ?? '-'}:${pal.print}`} />
             <OrthoRig preset={preset} reducedMotion={reducedMotion} subStop={subStop} />
             <SiteLights />
             {phase === 'end' ? (

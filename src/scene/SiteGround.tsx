@@ -297,6 +297,28 @@ export function GridLines() {
  */
 function ShadowReceiver() {
   const pal = usePalette();
+  /**
+   * The receiver carries the same opening the paper does. An unbroken plane
+   * would catch the tower's shadow across the open cut — shadow lying on air,
+   * over a void the visitor can see into. The sheet has a hole; so does the
+   * surface that receives its shadow.
+   */
+  const shape = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-20, -20);
+    s.lineTo(20, -20);
+    s.lineTo(20, 20);
+    s.lineTo(-20, 20);
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-HALF_W, -HALF_D);
+    hole.lineTo(-HALF_W, HALF_D);
+    hole.lineTo(HALF_W, HALF_D);
+    hole.lineTo(HALF_W, -HALF_D);
+    hole.closePath();
+    s.holes.push(hole);
+    return s;
+  }, []);
   return (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
@@ -304,7 +326,14 @@ function ShadowReceiver() {
       receiveShadow
       userData={{ ground: true }}
     >
-      <planeGeometry args={[40, 40]} />
+      <shapeGeometry args={[shape]} />
+      {/* In the INK print `pal.graphite` is paper-white, so the shadow renders
+          as a *light* patch on the ink ground. That is the negative print
+          behaving correctly — a photographic negative's shadows are its
+          highlights — and it is chosen here rather than inherited: the
+          alternative, forcing a dark shadow onto a dark ground, would be
+          invisible and would break the "same drawing, printed as a negative"
+          doctrine (bible 06 · The Ink Theme). */}
       <shadowMaterial transparent opacity={0.26} color={pal.graphite} depthWrite={false} />
     </mesh>
   );

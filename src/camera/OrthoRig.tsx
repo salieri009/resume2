@@ -53,17 +53,28 @@ interface Station {
  * `anchors.ts` — so a storey height can move and the camera follows.
  */
 const PRESETS: Record<ViewPreset, Station> = {
-  // The maquette whole, high diagonal. At this elevation (40.8°) the tower's
-  // on-screen vertical extent is H·cos θ + D·sin θ ≈ 24.1·0.757 + 9.9·0.653
-  // ≈ 24.7 m; 29 m of frame gives it air on both ends without losing the crown.
-  boot: { position: [18, 22, 18], lookAt: [0, 5.5, 0], fitHeight: 29 },
+  // The maquette whole. 29 m of frame holds the tower's on-screen vertical
+  // extent (H·cos θ + D·sin θ) with air at both ends and the crown intact.
+  //
+  // Boot and lobby share an azimuth of 79°, so the opening move is a pure
+  // dolly-in — elevation and scale change, the building does not turn. A
+  // differing azimuth would have made the site's signature first move an orbit
+  // tumble, which the constitution bans outright.
+  //
+  // 79° is not arbitrary either. The sun is fixed by law at [8, 14, 6], whose
+  // ground azimuth is 36.9°; the old stations sat at 45°, which is 8° off the
+  // sun and put the tower's entire 12.6 m shadow behind its own silhouette — a
+  // shadow-casting light that no whole-tower station could see. At 79° the
+  // throw clears the mass and lands on open paper, and the near-frontal read
+  // gives the curtain wall its mullion grid instead of a foreshortened veil.
+  boot: { position: [4.9, 22, 25.0], lookAt: [0, 5.5, 0], fitHeight: 29 },
   // The reading distance, and the cut the whole rebuild is judged on. Dropped
   // from the old ~35° elevation to 29.5° so the section reads *tall* rather
   // than looked-down-upon, and aimed above the mass centroid (5.55) so the
   // building sits in the lower two-thirds with sky above it. In parallel
   // projection there is no convergence to borrow monumentality from — it has to
   // come from where the mass sits in the frame.
-  lobby: { position: [15, 12, 15], lookAt: [0, 6.8, 0], fitHeight: 30 },
+  lobby: { position: [4.0, 12, 20.8], lookAt: [0, 6.8, 0], fitHeight: 30 },
   // Laboratory stations (bible 05 relationships preserved: iotbay mirrors
   // crowd across the short axis, farm/gundam raised diagonals, ephemeral the
   // one frontal presentation). L2 exhibits stand at y = 7.0, L3 at y = 10.1.
@@ -84,7 +95,7 @@ const PRESETS: Record<ViewPreset, Station> = {
   library: { position: [2.5, 15.7, 7.0], lookAt: [-1.7, 13.6, 0.7], zoom: 290 },
   // High frontal: the building below the frame's waist, fog above. Aimed above
   // the crown so the roof deck lands low and the air over it is the subject.
-  roof: { position: [0, 22, 12], lookAt: [0, 15.8, 0], fitHeight: 15 },
+  roof: { position: [0, 21, 12], lookAt: [0, 17.0, 0], fitHeight: 10 },
 };
 
 /** Resolve a station's zoom against the live viewport (see `fitHeight`). */

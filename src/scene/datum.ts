@@ -126,10 +126,17 @@ export const LANTERN_H = 1.1;
 export const EXCAVATION = { w: 11, d: 9 };
 
 /**
- * Roof fog (bible 06 · merged light). Camera-relative, so CAMERA owns the final
- * numbers once the roof station is composed against the real crown height.
+ * Roof fog (bible 06 · merged light): "with nothing left to shade, key and fill
+ * fuse into sourceless white, and the void becomes fog by running out of
+ * references."
+ *
+ * Camera-relative, and tuned against the roof station in `OrthoRig`. From there
+ * the identity plaque sits ~12.6 units out and the lobby floor ~18, so the fog
+ * barely touches the exhibit while the tower below it dissolves as it descends
+ * — the building running out of references beneath you, which is the whole
+ * point of arriving here last.
  */
-export const ROOF_FOG = { near: 16, far: 34 };
+export const ROOF_FOG = { near: 12, far: 26 };
 
 /**
  * Where each level's exhibits stand, in floor-local coordinates.
