@@ -1,61 +1,23 @@
-import { Edges, Html, Line } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { InkEdges, partialPolyline } from './ink';
 import { EASE_INK } from './motion';
 import { usePalette } from './palette';
 
 /**
- * Overrides the resting edge-ink color for a subtree. Null = the palette's
- * graphite (the default). The exit teardown provides a blueprint tint here so
- * the whole shell's edges recolor at once without prop-drilling.
+ * Exhibition apparatus (bible 02 · "Apparatus, Not Furniture") — the objects
+ * that carry evidence rather than structure: plinths, flow traces, captions,
+ * instanced blanks.
+ *
+ * The drawn layer moved to `ink.tsx` and the authored shadow catalogue to
+ * `shading.tsx`; both are re-exported here so the room chapters keep one
+ * import. Structure and light have separate owners now, and separate files.
  */
-export const EdgeInkContext = createContext<string | null>(null);
-
-/** Partial polyline along a path — the ink-on technique (boot footprint, flow traces). */
-export function partialPolyline(points: THREE.Vector3[], t: number): THREE.Vector3[] {
-  if (t >= 0.999) return points;
-  const lens: number[] = [];
-  let total = 0;
-  for (let i = 0; i < points.length - 1; i++) {
-    const l = points[i].distanceTo(points[i + 1]);
-    lens.push(l);
-    total += l;
-  }
-  let remain = t * total;
-  const out: THREE.Vector3[] = [points[0].clone()];
-  for (let i = 0; i < lens.length; i++) {
-    if (remain <= 0) break;
-    if (remain >= lens[i]) {
-      out.push(points[i + 1].clone());
-      remain -= lens[i];
-    } else {
-      out.push(new THREE.Vector3().lerpVectors(points[i], points[i + 1], remain / lens[i]));
-      remain = 0;
-    }
-  }
-  return out.length >= 2 ? out : [points[0], points[0].clone()];
-}
-
-/**
- * Edge ink (bible 10 · ① Edge ink): a mass's resting edge as a drawn line —
- * the 07 line-weight hierarchy extended into the third dimension. Under
- * isolate the mass fades but its edges hold: line surviving mass. Place as
- * a child of the mesh it inks.
- */
-export function InkEdges({
-  threshold = 15,
-  lineWidth = 1,
-}: {
-  threshold?: number;
-  /** Medium resting weight — signal hover stays on Plinth boundary alone. */
-  lineWidth?: number;
-}) {
-  const pal = usePalette();
-  const override = useContext(EdgeInkContext);
-  return <Edges threshold={threshold} color={override ?? pal.graphite} linewidth={lineWidth} />;
-}
+export { EdgeInkContext, InkEdges, INK_WEIGHT, partialPolyline, type InkRole } from './ink';
+export { BlobShadow, GroundWash, SoftPatch } from './shading';
 
 interface PlinthProps {
   /** Plan size in meters. */
@@ -116,7 +78,7 @@ export function Plinth({
       <mesh>
         <boxGeometry args={[width, thickness, depth]} />
         <meshStandardMaterial color={pal.resin} roughness={0.75} />
-        <InkEdges />
+        <InkEdges role="exhibit" />
       </mesh>
       <Line points={boundary} color={hover ? pal.signal : pal.graphite} lineWidth={hover ? 2 : 1.5} />
       {children}
@@ -280,60 +242,6 @@ export function CaptionPlate({
   );
 }
 
-let glowTex: THREE.CanvasTexture | null = null;
-function softGlowTexture(): THREE.CanvasTexture {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255, 255, 252, 0.9)');
-  g.addColorStop(0.65, 'rgba(255, 255, 252, 0.35)');
-  g.addColorStop(1, 'rgba(255, 255, 252, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  glowTex = new THREE.CanvasTexture(c);
-  return glowTex;
-}
-
-interface SoftPatchProps {
-  position: [number, number, number];
-  width: number;
-  depth: number;
-  opacity?: number;
-}
-
-/** A drawn wash of light on a horizontal surface (lobby sun patch, the cut's borrowed wash). */
-export function SoftPatch({ position, width, depth, opacity = 0.3 }: SoftPatchProps) {
-  const tex = useMemo(() => softGlowTexture(), []);
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
-      <planeGeometry args={[width, depth]} />
-      <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
-    </mesh>
-  );
-}
-
-let shadowTex: THREE.CanvasTexture | null = null;
-function softShadowTexture(): THREE.CanvasTexture {
-  if (shadowTex) return shadowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  // Two-stop falloff (bible 06 · brutalist grounding): a tight near-opaque core
-  // so the mass reads as *sitting*, then the soft model-maker's skirt. The dark
-  // core is the shadow-gap reveal that ends the "floating" read.
-  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 64);
-  g.addColorStop(0, 'rgba(42, 44, 46, 0.8)');
-  g.addColorStop(0.35, 'rgba(42, 44, 46, 0.4)');
-  g.addColorStop(0.72, 'rgba(42, 44, 46, 0.12)');
-  g.addColorStop(1, 'rgba(42, 44, 46, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  shadowTex = new THREE.CanvasTexture(c);
-  return shadowTex;
-}
-
 interface InstancedBlanksProps {
   /** Grid of identical pre-cast pieces — instancing depicted by instancing. */
   count: number;
@@ -367,69 +275,5 @@ export function InstancedBlanks({ count, cols, size, spacing, position, color }:
       <boxGeometry args={[size, size, size]} />
       <meshStandardMaterial color={color} roughness={0.55} metalness={0.1} />
     </instancedMesh>
-  );
-}
-
-interface BlobShadowProps {
-  position: [number, number, number];
-  /** Footprint of the shadow in meters. */
-  width: number;
-  depth: number;
-  opacity?: number;
-}
-
-/**
- * Authored model-shadow (bible 06 / roadmap §2): soft, pale, zero runtime
- * cost — the shadow of a maquette under diffuse skylights.
- */
-export function BlobShadow({ position, width, depth, opacity = 0.3 }: BlobShadowProps) {
-  const tex = useMemo(() => softShadowTexture(), []);
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
-      <planeGeometry args={[width, depth]} />
-      <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
-    </mesh>
-  );
-}
-
-let groundTex: THREE.CanvasTexture | null = null;
-function groundWashTexture(): THREE.CanvasTexture {
-  if (groundTex) return groundTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  // Broad, even darkening — the poured ground reads across the footprint, not as
-  // a spot. Graphite family, same doctrine as BlobShadow (bible 06).
-  const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64);
-  g.addColorStop(0, 'rgba(42, 44, 46, 0.5)');
-  g.addColorStop(0.55, 'rgba(42, 44, 46, 0.32)');
-  g.addColorStop(0.85, 'rgba(42, 44, 46, 0.1)');
-  g.addColorStop(1, 'rgba(42, 44, 46, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  groundTex = new THREE.CanvasTexture(c);
-  return groundTex;
-}
-
-interface GroundWashProps {
-  position: [number, number, number];
-  width: number;
-  depth: number;
-  opacity?: number;
-}
-
-/**
- * The poured ground under the footprint (bible 06 · brutalist grounding): a
- * broad, soft authored darkening so the building sits in a cast field of
- * concrete rather than floating on the bright sheet. Zero runtime cost — the
- * same authored-shadow doctrine as BlobShadow, cut wider and flatter.
- */
-export function GroundWash({ position, width, depth, opacity = 0.5 }: GroundWashProps) {
-  const tex = useMemo(() => groundWashTexture(), []);
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
-      <planeGeometry args={[width, depth]} />
-      <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
-    </mesh>
   );
 }

@@ -1,0 +1,136 @@
+import type { FloorId } from '../building/program';
+
+/**
+ * SITE 009 · REVISION B — the vertical datum.
+ *
+ * This module is the single source of truth for where the building *is*.
+ * Bible 02 ("Scale and Rhythm") legislated the section — basements B2/B1 below
+ * the sheet, lobby on the ground, timeline, the laboratory floors, archive, and
+ * the roof in open air — but the built shell was one 3.4 m box with the floors
+ * faked by swapping room contents into the same volume. Revision B builds the
+ * section it was always specified to be.
+ *
+ * Every consumer (shell, ground, camera, facade, rooms, lights) derives its
+ * numbers from here. Nothing re-states an elevation by hand; if a storey height
+ * moves, it moves once, in this table.
+ */
+
+/** Footprint — bible 02: "a rectangle, eight meters by six", drawn in one stroke. */
+export const FW = 8;
+export const FD = 6;
+
+/** The sheet. Level floors are measured from it; L0 sits exactly on it. */
+export const GRADE = 0;
+
+export type SlabMaterial = 'concrete' | 'resin';
+
+export interface Level {
+  id: FloorId;
+  /** Top of this level's slab — the surface things stand on. */
+  floorY: number;
+  /** Slab thickness, hanging *below* floorY (bible 02's named millimetres). */
+  slabT: number;
+  /** Ground and roof plates are concrete; intermediate plates are white resin. */
+  slab: SlabMaterial;
+}
+
+/**
+ * The section, bottom to top. Storey heights follow the codebase's existing
+ * voice (`SectionDiagram.tsx` STOREY_M = 2.9) except where the program earns
+ * more: B1 is a tall plant room the risers stand in, and L0 is a double-height
+ * lobby — the entry is the one place the building spends height on ceremony.
+ */
+export const LEVELS: Level[] = [
+  { id: 'B2', floorY: -6.4, slabT: 0.1, slab: 'concrete' },
+  { id: 'B1', floorY: -3.4, slabT: 0.1, slab: 'concrete' },
+  { id: 'L0', floorY: 0.0, slabT: 0.1, slab: 'concrete' },
+  { id: 'L1', floorY: 4.0, slabT: 0.08, slab: 'resin' },
+  { id: 'L2', floorY: 7.0, slabT: 0.08, slab: 'resin' },
+  { id: 'L3', floorY: 10.1, slabT: 0.08, slab: 'resin' },
+  { id: 'L4', floorY: 13.2, slabT: 0.08, slab: 'resin' },
+  { id: 'R', floorY: 16.2, slabT: 0.12, slab: 'concrete' },
+];
+
+export const LEVEL: Record<FloorId, Level> = Object.fromEntries(
+  LEVELS.map((l) => [l.id, l]),
+) as Record<FloorId, Level>;
+
+/** Floor of a level, and the underside of the slab above it (its ceiling). */
+export function floorY(id: FloorId): number {
+  return LEVEL[id].floorY;
+}
+export function ceilY(id: FloorId): number {
+  const i = LEVELS.findIndex((l) => l.id === id);
+  const above = LEVELS[i + 1];
+  return above ? above.floorY - above.slabT : LEVEL[id].floorY;
+}
+/** Clear height of a level — floor to the underside of the plate above. */
+export function clearH(id: FloorId): number {
+  return ceilY(id) - floorY(id);
+}
+
+/** Columns overshoot the roof deck as exposed structure — the crown (bible R). */
+export const CROWN_RISE = 1.4;
+
+/** Full vertical extent of the built mass, foundation underside to crown head. */
+export const TOWER_MIN = LEVELS[0].floorY - LEVELS[0].slabT; // -6.50
+export const TOWER_MAX = LEVEL.R.floorY + CROWN_RISE; //  17.60
+
+/**
+ * The structural grid. Columns stand 0.4 m inside the footprint on every side
+ * (bible 02: "inside, not at, so they read as structure that *chose* its
+ * position"), which puts the column envelope at 7.2 × 5.2 and gives four bays
+ * of 1.8 across the long axis, two of 2.6 across the short.
+ */
+export const BAY_X = [-3.6, -1.8, 0, 1.8, 3.6];
+export const BAY_Z = [-2.6, 0, 2.6];
+
+/** 220 mm brushed aluminium, square (bible 02). */
+export const COLUMN_SIZE = 0.22;
+
+/**
+ * Fourteen columns on the perimeter of the grid — the centre intersection is
+ * left out so the floor plates stay clear for their exhibits. Every one of them
+ * runs TOWER_MIN → TOWER_MAX unbroken: "the columns are the only members that
+ * touch both the ground and the roof, and that continuity is visible."
+ */
+export const COLUMN_XZ: [number, number][] = BAY_X.flatMap((x) =>
+  BAY_Z.filter((z) => !(x === 0 && z === 0)).map((z) => [x, z] as [number, number]),
+);
+
+/**
+ * The atrium — a light slot behind the south curtain, cut through every slab
+ * from L0 to the roof, capped by a lantern. Three columns (x = 0, ±1.8 at
+ * z = 2.6) pass straight through it, which is the whole point: from the lobby
+ * station you read eight slab edges and unbroken structure through one plane of
+ * glass. Its width sits inside the curtain's 55% so the void is always framed.
+ */
+export const ATRIUM = { x: 0, z: 2.1, w: 4.0, d: 1.2 };
+
+/** The lantern over the void, on the roof deck. */
+export const LANTERN_H = 1.1;
+
+/**
+ * Excavation — the sheet is cut open around the foundation, permanently, with a
+ * hatched rim. The basements are not a room you unlock; they are a section you
+ * can always see into (bible 03 · cut-reveal).
+ */
+export const EXCAVATION = { w: 11, d: 9 };
+
+/**
+ * Roof fog (bible 06 · merged light). Camera-relative, so CAMERA owns the final
+ * numbers once the roof station is composed against the real crown height.
+ */
+export const ROOF_FOG = { near: 16, far: 34 };
+
+/**
+ * Where each level's exhibits stand, in floor-local coordinates.
+ * Until Revision B the labs shared one volume and were stacked along Z to keep
+ * out of each other's way; on real floor plates they sit side by side, clear of
+ * the atrium slot (which begins at z = 1.5) and clear of the 120 mm walls.
+ */
+export interface ExhibitSpot {
+  level: FloorId;
+  /** [x, y above the level's floor, z] — y is 0 for anything standing on it. */
+  offset: [number, number, number];
+}

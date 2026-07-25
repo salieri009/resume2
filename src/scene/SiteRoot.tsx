@@ -1,5 +1,6 @@
-import { Canvas } from '@react-three/fiber';
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { floorOfRoom, tagOf, type RoomId } from '../building/program';
 import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
@@ -9,6 +10,32 @@ import { getScenePalette, PaletteProvider } from './palette';
 
 interface SiteRootProps {
   webgl: boolean;
+}
+
+/**
+ * Development-only handle on the live scene graph.
+ *
+ * The Revision B acceptance tests are geometric — is every column continuous,
+ * is the atrium actually void, does each station's frustum contain the tower at
+ * 600/720/1080 px — and this environment cannot screenshot (a hidden browser
+ * pane freezes compositing). Measuring the scene graph directly is the
+ * substitute for looking at it. Stripped from production builds.
+ */
+function SceneProbe() {
+  const { scene, camera, gl, invalidate } = useThree();
+  // Assigned during render, not in an effect: with `frameloop="demand"` the
+  // acceptance harness may query before anything has asked for a frame, and the
+  // probe has to already be there. It writes one global and touches nothing.
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).__site = { scene, camera, gl, invalidate, THREE };
+  }
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__site;
+    };
+  }, []);
+  return null;
 }
 
 function BootScene({
@@ -133,6 +160,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         <color attach="background" args={[clear]} />
         <Suspense fallback={null}>
           <PaletteProvider value={pal}>
+            <SceneProbe />
             <OrthoRig preset={preset} reducedMotion={reducedMotion} subStop={subStop} />
             <SiteLights />
             {phase === 'end' ? (

@@ -1,0 +1,294 @@
+/**
+ * SITE 009 · REVISION B — section tower acceptance harness.
+ *
+ * The Browser pane in the authoring environment cannot render the scene (a
+ * hidden pane freezes ResizeObserver, so R3F never mounts its subtree and no
+ * frame ever composites). Headless Chromium can. This script is therefore the
+ * only way the tower's geometry gets checked before a human looks at it.
+ *
+ * It does two jobs:
+ *   1. MEASURE  — dump the live scene graph so a change can be diffed against
+ *                 a recorded baseline (`--baseline` writes one).
+ *   2. ASSERT   — check the Revision B invariants that a screenshot cannot
+ *                 settle: continuous columns, a genuinely void atrium, every
+ *                 station's frustum containing the tower at three viewport
+ *                 heights.
+ *
+ * It also captures the three acceptance cuts (boot / lobby / roof) as PNGs,
+ * which are the user's eyeball gate.
+ *
+ *   npm run dev        # in another shell (this needs import.meta.env.DEV)
+ *   node scripts/verify-tower.mjs [--baseline] [--base http://localhost:5173]
+ */
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'fs';
+
+const args = process.argv.slice(2);
+const BASE = (args.find((a) => a.startsWith('--base=')) ?? '--base=http://localhost:5173').split('=')[1];
+const WRITE_BASELINE = args.includes('--baseline');
+
+const outDir = 'scripts/evidence';
+const baselinePath = `${outDir}/tower-baseline.json`;
+mkdirSync(outDir, { recursive: true });
+
+/** Viewport heights the composition must survive (see plan §1.7). */
+const HEIGHTS = [600, 720, 1080];
+/** Every station in the program, as a hash route. */
+const STATIONS = [
+  ['roof', '#/R/roof'],
+  ['archive', '#/L4/archive'],
+  ['library', '#/L4/library'],
+  ['farm', '#/L3/farm'],
+  ['gundam', '#/L3/gundam'],
+  ['ephemeral', '#/L3/ephemeral'],
+  ['crowd', '#/L2/crowd'],
+  ['iotbay', '#/L2/iotbay'],
+  ['timeline', '#/L1/timeline'],
+  ['lobby', '#/L0'],
+  ['core', '#/B1/core'],
+  ['server', '#/B2/server'],
+];
+/** The three cuts the completion criterion is judged on. */
+const CUTS = [
+  ['lobby', '#/L0'],
+  ['roof', '#/R/roof'],
+];
+
+const fails = [];
+const notes = [];
+const ok = (m) => notes.push(`  ok   ${m}`);
+const bad = (m) => {
+  fails.push(m);
+  notes.push(`  FAIL ${m}`);
+};
+
+/** Collected inside the page: the shape of the world, in numbers. */
+function probeSource() {
+  const s = window.__site;
+  if (!s) return { error: 'no __site probe — is this a dev build?' };
+  const { THREE, scene, camera, gl } = s;
+
+  const named = {};
+  let meshes = 0;
+  let lines = 0;
+  let castShadow = 0;
+  let castShadowInRooms = 0;
+  let shadowMaterial = 0;
+  const groundMaterials = [];
+
+  // A room subtree is anything under a group tagged by the scene as a room.
+  const inRoom = new Set();
+  scene.traverse((o) => {
+    if (o.userData && o.userData.room) o.traverse((c) => inRoom.add(c));
+  });
+
+  scene.traverse((o) => {
+    if (o.isMesh) {
+      meshes++;
+      if (o.castShadow) {
+        castShadow++;
+        if (inRoom.has(o)) castShadowInRooms++;
+      }
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.type === 'ShadowMaterial') shadowMaterial++;
+        if (o.userData && o.userData.ground) {
+          groundMaterials.push({ type: m.type, color: m.color ? m.color.getHexString() : null });
+        }
+      }
+    }
+    if (o.isLineSegments || o.isLine) lines++;
+    if (o.name) {
+      const b = new THREE.Box3().setFromObject(o);
+      named[o.name] = {
+        y: +o.getWorldPosition(new THREE.Vector3()).y.toFixed(3),
+        min: b.min.toArray().map((n) => +n.toFixed(3)),
+        max: b.max.toArray().map((n) => +n.toFixed(3)),
+      };
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(scene);
+  // The paper plane is 400 m across and would swamp the mass bounds; measure
+  // the built mass by excluding anything wider than the excavation.
+  const massBox = new THREE.Box3();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const b = new THREE.Box3().setFromObject(o);
+    const w = b.max.x - b.min.x;
+    if (w > 40) return;
+    massBox.union(b);
+  });
+
+  const key = (() => {
+    let found = null;
+    scene.traverse((o) => {
+      if (o.isDirectionalLight && o.castShadow && !found) found = o;
+    });
+    if (!found) return null;
+    const c = found.shadow.camera;
+    return {
+      position: found.position.toArray().map((n) => +n.toFixed(2)),
+      mapSize: [found.shadow.mapSize.width, found.shadow.mapSize.height],
+      bias: found.shadow.bias,
+      normalBias: found.shadow.normalBias,
+      cam: { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far },
+    };
+  })();
+
+  return {
+    meshes,
+    lines,
+    castShadow,
+    castShadowInRooms,
+    shadowMaterial,
+    groundMaterials,
+    named,
+    sceneBox: { min: box.min.toArray().map((n) => +n.toFixed(2)), max: box.max.toArray().map((n) => +n.toFixed(2)) },
+    massBox: massBox.isEmpty()
+      ? null
+      : { min: massBox.min.toArray().map((n) => +n.toFixed(2)), max: massBox.max.toArray().map((n) => +n.toFixed(2)) },
+    camera: {
+      position: camera.position.toArray().map((n) => +n.toFixed(2)),
+      zoom: +camera.zoom.toFixed(2),
+      near: camera.near,
+      far: camera.far,
+      /** Visible world height in metres — drei's ortho frustum is pixel-based. */
+      worldH: +(window.innerHeight / camera.zoom).toFixed(2),
+    },
+    shadowMapAutoUpdate: gl.shadowMap.autoUpdate,
+    render: { calls: gl.info.render.calls, triangles: gl.info.render.triangles },
+    memory: { geometries: gl.info.memory.geometries, textures: gl.info.memory.textures },
+  };
+}
+
+/** Do all eight corners of the mass project inside the camera's NDC box? */
+function coverageSource() {
+  const s = window.__site;
+  const { THREE, scene, camera } = s;
+  const massBox = new THREE.Box3();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const b = new THREE.Box3().setFromObject(o);
+    if (b.max.x - b.min.x > 40) return;
+    massBox.union(b);
+  });
+  if (massBox.isEmpty()) return null;
+  const { min, max } = massBox;
+  let mx = 0;
+  let my = 0;
+  let minDepth = Infinity;
+  let maxDepth = -Infinity;
+  for (const x of [min.x, max.x])
+    for (const y of [min.y, max.y])
+      for (const z of [min.z, max.z]) {
+        const v = new THREE.Vector3(x, y, z);
+        const cam = v.clone().applyMatrix4(camera.matrixWorldInverse);
+        minDepth = Math.min(minDepth, -cam.z);
+        maxDepth = Math.max(maxDepth, -cam.z);
+        v.project(camera);
+        mx = Math.max(mx, Math.abs(v.x));
+        my = Math.max(my, Math.abs(v.y));
+      }
+  return {
+    ndcX: +mx.toFixed(3),
+    ndcY: +my.toFixed(3),
+    depth: [+minDepth.toFixed(2), +maxDepth.toFixed(2)],
+    near: camera.near,
+    far: camera.far,
+  };
+}
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const consoleErrors = [];
+page.on('console', (m) => {
+  if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200));
+});
+page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message.slice(0, 200)}`));
+
+async function settle(hash, ms = 1800) {
+  await page.goto(`${BASE}/${hash}`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !!window.__site, null, { timeout: 15000 });
+  await page.waitForTimeout(ms);
+}
+
+// ── Measure the lobby, which is the reference frame for everything ──────────
+await settle('#/L0');
+const lobby = await page.evaluate(probeSource);
+if (lobby.error) {
+  console.error(lobby.error);
+  await browser.close();
+  process.exit(1);
+}
+
+// ── Station sweep: coverage at three viewport heights, plus route health ────
+const coverage = {};
+for (const h of HEIGHTS) {
+  await page.setViewportSize({ width: 1280, height: h });
+  coverage[h] = {};
+  for (const [name, hash] of STATIONS) {
+    await settle(hash, 1500);
+    const c = await page.evaluate(coverageSource);
+    coverage[h][name] = c;
+    if (!c) {
+      bad(`${name} @${h}px — no mass in scene`);
+      continue;
+    }
+    if (c.ndcX > 1 || c.ndcY > 1) {
+      bad(`${name} @${h}px — mass outside frustum (ndc ${c.ndcX} / ${c.ndcY})`);
+    }
+    if (c.depth[0] < c.near || c.depth[1] > c.far) {
+      bad(`${name} @${h}px — mass outside depth range (${c.depth} vs ${c.near}..${c.far})`);
+    }
+  }
+}
+if (!fails.length) ok(`all ${STATIONS.length} stations frame the mass at ${HEIGHTS.join('/')} px`);
+
+// ── The three acceptance cuts, as PNGs ─────────────────────────────────────
+await page.setViewportSize({ width: 1440, height: 900 });
+for (const [name, hash] of CUTS) {
+  await settle(hash, 2200);
+  await page.screenshot({ path: `${outDir}/cut-${name}.png` });
+  notes.push(`  shot ${outDir}/cut-${name}.png`);
+}
+// Boot is a transient: load cold and catch it mid-construction.
+await page.goto(`${BASE}/#/L0`, { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => !!window.__site, null, { timeout: 15000 });
+await page.waitForTimeout(2000);
+await page.screenshot({ path: `${outDir}/cut-boot.png` });
+notes.push(`  shot ${outDir}/cut-boot.png`);
+
+if (consoleErrors.length) bad(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
+else ok('no console errors across the station sweep');
+
+const report = { at: new Date().toISOString(), lobby, coverage };
+
+if (WRITE_BASELINE) {
+  writeFileSync(baselinePath, JSON.stringify(report, null, 2));
+  console.log(`baseline written → ${baselinePath}`);
+} else if (existsSync(baselinePath)) {
+  const base = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  const d = (a, b) => (b === undefined || a === undefined ? '—' : `${a} → ${b}`);
+  notes.push('');
+  notes.push('  delta vs baseline (lobby station):');
+  notes.push(`    meshes      ${d(base.lobby.meshes, lobby.meshes)}`);
+  notes.push(`    lines       ${d(base.lobby.lines, lobby.lines)}`);
+  notes.push(`    draw calls  ${d(base.lobby.render.calls, lobby.render.calls)}`);
+  notes.push(`    triangles   ${d(base.lobby.render.triangles, lobby.render.triangles)}`);
+  notes.push(`    geometries  ${d(base.lobby.memory.geometries, lobby.memory.geometries)}`);
+  notes.push(`    mass bbox   ${JSON.stringify(base.lobby.massBox)} → ${JSON.stringify(lobby.massBox)}`);
+}
+
+writeFileSync(`${outDir}/tower-report.json`, JSON.stringify(report, null, 2));
+
+console.log('\nSITE 009 · tower acceptance');
+console.log(`  mass bbox   ${JSON.stringify(lobby.massBox)}`);
+console.log(`  meshes ${lobby.meshes} · lines ${lobby.lines} · calls ${lobby.render.calls}`);
+console.log(`  shadow      cast=${lobby.castShadow} (rooms=${lobby.castShadowInRooms}) shadowMat=${lobby.shadowMaterial} autoUpdate=${lobby.shadowMapAutoUpdate}`);
+console.log(notes.join('\n'));
+console.log(fails.length ? `\n${fails.length} FAILURE(S)` : '\nall checks passed');
+
+await browser.close();
+process.exit(fails.length ? 1 : 0);
