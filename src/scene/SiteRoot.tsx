@@ -171,10 +171,22 @@ export function SiteRoot({ webgl }: SiteRootProps) {
   /* Which register the scene draws itself in — see `scene/legibility.ts`.
      Taken from the station rather than a live zoom sample, so it changes when
      the visitor chooses a different drawing, not continuously through a tween.
-     `window.innerHeight` is the same measure drei's pixel frustum uses. */
+     It does have to follow the viewport, though: every station is stated in
+     metres of frame, so px-per-metre is `viewportH / fitHeight`, and at the
+     roof station that runs 60 at 600 px to 108 at 1080 — straddling the
+     drawing/reading threshold. Reading `window.innerHeight` without depending
+     on it left the register stale until the visitor changed station. */
+  const [viewportH, setViewportH] = useState(() =>
+    typeof window === 'undefined' ? 900 : window.innerHeight,
+  );
+  useEffect(() => {
+    const onResize = () => setViewportH(window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const reading = useMemo(
-    () => readingFactor(stationScale(preset, typeof window === 'undefined' ? 900 : window.innerHeight)),
-    [preset],
+    () => readingFactor(stationScale(preset, viewportH)),
+    [preset, viewportH],
   );
   const clear = pal.paper;
   const enteredRoom = phase === 'room' ? room : null;
@@ -249,7 +261,13 @@ export function SiteRoot({ webgl }: SiteRootProps) {
                 of casting and opens the lobby plate over the poché), and the
                 print switch, which rebuilds materials. Camera moves and hovers
                 are deliberately absent — they change no caster. */}
-            <ShadowSync token={`${phase}:${bootDone}:${enteredRoom ?? '-'}:${pal.print}`} />
+            {/* `reading` is in the token because it crosses SHADOW_FLOOR: at a
+                reading-scale station the columns and the facade's spanning
+                members stop casting, and that is a geometry change the map
+                cannot see any other way. */}
+            <ShadowSync
+              token={`${phase}:${bootDone}:${enteredRoom ?? '-'}:${pal.print}:${reading.toFixed(2)}`}
+            />
             <OrthoRig preset={preset} reducedMotion={reducedMotion} subStop={subStop} />
             <SiteLights />
             {phase === 'end' ? (

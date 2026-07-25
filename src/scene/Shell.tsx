@@ -28,7 +28,7 @@ import { usePalette } from './palette';
  * levels bible 02 legislated were faked by swapping room contents into that
  * single volume — at the lobby station the whole site was one featureless grey
  * cuboid. This builds the section for real: eight plates at the elevations
- * `datum.ts` fixes, fourteen columns running the full 24.1 m unbroken, and a
+ * `datum.ts` fixes, twelve columns running the full 24.1 m unbroken, and a
  * perimeter made of upstand bands and piers rather than four solid planes.
  *
  * No elevation is stated here. Every number below is either read from
@@ -391,7 +391,7 @@ function buildTower(basementOpen: boolean): TowerGeometry {
     const w = wallGeometry(lvl.id, lvl.floorY);
     if (w) walls[lvl.id] = w;
   }
-  /* One geometry for all fourteen columns — they are identical by law. */
+  /* One geometry for all twelve columns — they are identical by law. */
   const column = new THREE.BoxGeometry(COLUMN_SIZE, TOWER_MAX - TOWER_MIN, COLUMN_SIZE);
   return { slabs, walls, column };
 }
@@ -461,32 +461,16 @@ const SHADOW_FLOOR = 0.5;
 export interface ShellProps {
   /** 0 = footprint line only, 1 = full extrude. */
   extrude: number;
-  /**
-   * LEGACY (pre-Revision-B). Wall head height of the single 3.4 m box. The
-   * tower's heights come from `datum.ts`; this is accepted and ignored so the
-   * existing caller keeps compiling.
-   */
-  wallH?: number;
-  /** LEGACY. Whole-mass opacity. Used only when `enteredRoom` is not supplied. */
-  opacity?: number;
-  /** LEGACY. Thinned-toward-line flag; superseded by per-level presence. */
-  fade?: boolean;
   /** The lobby plate opens with the poché so the cut is not re-lidded. */
   basementOpen?: boolean;
-  /**
-   * The room whose station the visitor occupies. Supplying this switches the
-   * shell to per-level presence (`levelPresence`) and makes `opacity`/`fade`
-   * inert. `undefined` = the caller has not been updated yet.
-   */
-  enteredRoom?: RoomId | null;
+  /** The room whose station the visitor occupies — drives per-level presence. */
+  enteredRoom: RoomId | null;
   /** Exit undraw: a global multiplier on presence (solid → wireframe). */
   teardownFill?: number;
 }
 
 export function Shell({
   extrude,
-  opacity = 1,
-  fade = false,
   basementOpen = false,
   enteredRoom,
   teardownFill = 1,
@@ -498,17 +482,13 @@ export function Shell({
 
   if (extrude <= 0.02) return null;
 
-  /* Two regimes, one shell. Until `BuildingMass` passes `enteredRoom` the old
-     whole-mass opacity still drives everything, so nothing regresses. */
-  const legacy = enteredRoom === undefined;
   /* Isolate thins the other levels to a ghost; at reading scale that ghost is
      the last thing between the visitor and the exhibit they came for, and seven
      of them stack. So the reading register takes the mass the rest of the way
      out and leaves the ink — which is what "line surviving mass" (bible 05)
      literally asks for, arrived at because legibility demanded it rather than
      because the doctrine said so. */
-  const alphaOf = (id: FloorId) =>
-    legacy ? opacity : presenceAlpha(id, enteredRoom ?? null, reading, teardownFill);
+  const alphaOf = (id: FloorId) => presenceAlpha(id, enteredRoom, reading, teardownFill);
   /* The columns are the only members that touch both the ground and the roof,
      "and that continuity is visible" (bible 02) — they do not belong to a level
      and no level thins them.
@@ -518,8 +498,8 @@ export function Shell({
      foreground at full mass is the same obstruction the glass was. Its mass
      steps back to a quarter and its edge ink holds, so the column still passes
      the exhibit as a drawn member — the hidden-line register again. */
-  const columnAlpha = legacy ? opacity : spanningAlpha(reading, teardownFill);
-  const writes = (a: number) => a >= SHADOW_FLOOR && !fade;
+  const columnAlpha = spanningAlpha(reading, teardownFill);
+  const writes = (a: number) => a >= SHADOW_FLOOR;
 
   return (
     <group name="tower">

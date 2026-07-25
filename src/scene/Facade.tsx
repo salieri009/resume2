@@ -274,38 +274,20 @@ function disposeFacade(f: FacadeGeometry) {
 export interface FacadeProps {
   /** 0 = footprint line only, 1 = full extrude. */
   extrude: number;
-  /**
-   * LEGACY (pre-Revision-B). Wall head height of the single 3.4 m box. Every
-   * height here comes from `datum.ts`; accepted and ignored so the existing
-   * caller keeps compiling.
-   */
-  wallH?: number;
-  /** LEGACY. Whole-mass opacity. Used only when `enteredRoom` is not supplied. */
-  opacity?: number;
-  /** LEGACY. Thinned-toward-line flag; superseded by per-level presence. */
-  fade?: boolean;
   /** Sun patches belong to the PAPER print only. */
   paperPrint: boolean;
   /**
-   * The room whose station the visitor occupies. Supplying this switches to
-   * per-level presence the way `Shell` does: the thesis wall belongs to L0 and
-   * thins with it, while the curtain, its bars, the ribs and the crown belong
-   * to no single level — like the columns they only dissolve in the teardown.
-   * `undefined` = the caller has not been updated yet.
+   * The room whose station the visitor occupies. Drives per-level presence the
+   * way `Shell` does: the thesis wall belongs to L0 and thins with it, while
+   * the curtain, its bars, the ribs and the crown belong to no single level —
+   * like the columns they take the reading register and the teardown only.
    */
-  enteredRoom?: RoomId | null;
+  enteredRoom: RoomId | null;
   /** Exit undraw: a global multiplier on presence (solid → wireframe). */
   teardownFill?: number;
 }
 
-export function Facade({
-  extrude,
-  opacity = 1,
-  fade = false,
-  paperPrint,
-  enteredRoom,
-  teardownFill = 1,
-}: FacadeProps) {
+export function Facade({ extrude, paperPrint, enteredRoom, teardownFill = 1 }: FacadeProps) {
   const pal = usePalette();
   const reading = useReading();
   const geo = useMemo(() => buildFacade(), []);
@@ -319,17 +301,14 @@ export function Facade({
   const clad = Math.min(1, Math.max(0, (extrude - 0.9) / 0.1));
   if (clad <= 0.01) return null;
 
-  const legacy = enteredRoom === undefined;
   /* Members that span the whole section — the curtain, the bars, the ribs, the
      crown — are owned by no level, and take the same two rules the shell's
      columns do. Both rules live in `Shell.tsx` precisely because this file used
      to state them and not apply them. */
-  const alpha = (legacy ? opacity : spanningAlpha(reading, teardownFill)) * clad;
+  const alpha = spanningAlpha(reading, teardownFill) * clad;
   /* The thesis wall is furniture of the lobby, and thins with the lobby. */
-  const lobbyAlpha = legacy
-    ? opacity
-    : presenceAlpha('L0', enteredRoom ?? null, reading, teardownFill);
-  const casts = (a: number) => a >= SHADOW_FLOOR && !fade;
+  const lobbyAlpha = presenceAlpha('L0', enteredRoom, reading, teardownFill);
+  const casts = (a: number) => a >= SHADOW_FLOOR;
   /* Glass never writes depth: it is a tint over eight levels of geometry, and
      one plane in front of the whole section. See the note on the mesh. */
   /* The curtain is a tint when the frame holds the building, and gets out of
@@ -346,7 +325,7 @@ export function Facade({
   const glassAlpha = GLASS_OPACITY * alpha;
   /* The lobby's drawn events (inscription, its shadow, the sun) only exist when
      the lobby is actually being read. */
-  const lobbyRead = extrude > 0.85 && !fade && lobbyAlpha >= SHADOW_FLOOR;
+  const lobbyRead = extrude > 0.85 && lobbyAlpha >= SHADOW_FLOOR;
 
   return (
     /* No boot scale: the shell no longer telescopes, it builds. The facade
@@ -421,7 +400,7 @@ export function Facade({
             metalness={0.1}
             transparent={alpha < 1}
             opacity={alpha}
-            depthWrite={alpha >= SHADOW_FLOOR && !fade}
+            depthWrite={alpha >= SHADOW_FLOOR}
           />
           <InkEdges role="mullion" />
         </mesh>
@@ -435,7 +414,7 @@ export function Facade({
             roughness={0.88}
             transparent={alpha < 1}
             opacity={alpha}
-            depthWrite={alpha >= SHADOW_FLOOR && !fade}
+            depthWrite={alpha >= SHADOW_FLOOR}
           />
           <InkEdges role="wall" />
         </mesh>
@@ -450,7 +429,7 @@ export function Facade({
             metalness={0.1}
             transparent={alpha < 1}
             opacity={alpha}
-            depthWrite={alpha >= SHADOW_FLOOR && !fade}
+            depthWrite={alpha >= SHADOW_FLOOR}
           />
           <InkEdges role="wall" />
         </mesh>
@@ -473,7 +452,7 @@ export function Facade({
           roughness={0.75}
           transparent={lobbyAlpha < 1}
           opacity={lobbyAlpha}
-          depthWrite={lobbyAlpha >= SHADOW_FLOOR && !fade}
+          depthWrite={lobbyAlpha >= SHADOW_FLOOR}
         />
         <InkEdges role="wall" />
       </mesh>

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { usePalette } from './palette';
 import { SUN_GROUND, SUN_RUN } from './SiteLights';
 
 /**
@@ -14,21 +15,47 @@ import { SUN_GROUND, SUN_RUN } from './SiteLights';
  * named shadow in it is an acceptance item and a real light would double them.
  */
 
-let glowTex: THREE.CanvasTexture | null = null;
-function softGlowTexture(): THREE.CanvasTexture {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
+/**
+ * The authored catalogue is drawn in the palette's own ink, not in a fixed one.
+ *
+ * These three textures were module singletons with PAPER values baked into
+ * them — `rgba(42, 44, 46, …)`, which is `PAPER_PRINT.graphite`. In the INK
+ * print the sheet is `#0E0F10` and graphite is `#E6E4DF`, so all twenty
+ * authored shadows in the building stayed dark-on-dark: nearly invisible, and
+ * pointing the opposite way from the one real shadow in the scene, which
+ * inverts correctly because `ShadowReceiver` reads `pal.graphite`. "The same
+ * drawing, printed as a negative" (bible 06) was broken for the whole
+ * catalogue, and only in the print where it is hardest to notice.
+ *
+ * Cached by tint, so a print switch costs one canvas per gradient and the
+ * previous print's texture stays warm for the switch back.
+ */
+type Paint = (ctx: CanvasRenderingContext2D, rgb: string) => void;
+
+function tintCache(paint: Paint) {
+  const cache = new Map<string, THREE.CanvasTexture>();
+  return (hex: string): THREE.CanvasTexture => {
+    const hit = cache.get(hex);
+    if (hit) return hit;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d')!;
+    const col = new THREE.Color(hex);
+    paint(ctx, `${Math.round(col.r * 255)}, ${Math.round(col.g * 255)}, ${Math.round(col.b * 255)}`);
+    const tex = new THREE.CanvasTexture(c);
+    cache.set(hex, tex);
+    return tex;
+  };
+}
+
+const softGlowTexture = tintCache((ctx, rgb) => {
   const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255, 255, 252, 0.9)');
-  g.addColorStop(0.65, 'rgba(255, 255, 252, 0.35)');
-  g.addColorStop(1, 'rgba(255, 255, 252, 0)');
+  g.addColorStop(0, `rgba(${rgb}, 0.9)`);
+  g.addColorStop(0.65, `rgba(${rgb}, 0.35)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
-  glowTex = new THREE.CanvasTexture(c);
-  return glowTex;
-}
+});
 
 interface SoftPatchProps {
   position: [number, number, number];
@@ -39,7 +66,9 @@ interface SoftPatchProps {
 
 /** A drawn wash of light on a horizontal surface (lobby sun patch, the cut's borrowed wash). */
 export function SoftPatch({ position, width, depth, opacity = 0.3 }: SoftPatchProps) {
-  const tex = useMemo(() => softGlowTexture(), []);
+  /* Light is the sheet's own colour: paper-white on paper, ink-dark on ink. */
+  const pal = usePalette();
+  const tex = useMemo(() => softGlowTexture(pal.paper), [pal.paper]);
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
       <planeGeometry args={[width, depth]} />
@@ -48,25 +77,18 @@ export function SoftPatch({ position, width, depth, opacity = 0.3 }: SoftPatchPr
   );
 }
 
-let shadowTex: THREE.CanvasTexture | null = null;
-function softShadowTexture(): THREE.CanvasTexture {
-  if (shadowTex) return shadowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
+const softShadowTexture = tintCache((ctx, rgb) => {
   // Two-stop falloff (bible 06 · brutalist grounding): a tight near-opaque core
   // so the mass reads as *sitting*, then the soft model-maker's skirt. The dark
   // core is the shadow-gap reveal that ends the "floating" read.
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 64);
-  g.addColorStop(0, 'rgba(42, 44, 46, 0.8)');
-  g.addColorStop(0.35, 'rgba(42, 44, 46, 0.4)');
-  g.addColorStop(0.72, 'rgba(42, 44, 46, 0.12)');
-  g.addColorStop(1, 'rgba(42, 44, 46, 0)');
+  g.addColorStop(0, `rgba(${rgb}, 0.8)`);
+  g.addColorStop(0.35, `rgba(${rgb}, 0.4)`);
+  g.addColorStop(0.72, `rgba(${rgb}, 0.12)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
-  shadowTex = new THREE.CanvasTexture(c);
-  return shadowTex;
-}
+});
 
 interface BlobShadowProps {
   position: [number, number, number];
@@ -102,7 +124,8 @@ interface BlobShadowProps {
  * cost — the shadow of a maquette under diffuse skylights.
  */
 export function BlobShadow({ position, width, depth, opacity = 0.3, rise = 0 }: BlobShadowProps) {
-  const tex = useMemo(() => softShadowTexture(), []);
+  const pal = usePalette();
+  const tex = useMemo(() => softShadowTexture(pal.graphite), [pal.graphite]);
   const tail = rise * SUN_RUN;
   const raked = tail > 1e-4;
   const [gx, gz] = SUN_GROUND;
@@ -123,24 +146,17 @@ export function BlobShadow({ position, width, depth, opacity = 0.3, rise = 0 }: 
   );
 }
 
-let groundTex: THREE.CanvasTexture | null = null;
-function groundWashTexture(): THREE.CanvasTexture {
-  if (groundTex) return groundTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
+const groundWashTexture = tintCache((ctx, rgb) => {
   // Broad, even darkening — the poured ground reads across the footprint, not as
   // a spot. Graphite family, same doctrine as BlobShadow (bible 06).
   const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64);
-  g.addColorStop(0, 'rgba(42, 44, 46, 0.5)');
-  g.addColorStop(0.55, 'rgba(42, 44, 46, 0.32)');
-  g.addColorStop(0.85, 'rgba(42, 44, 46, 0.1)');
-  g.addColorStop(1, 'rgba(42, 44, 46, 0)');
+  g.addColorStop(0, `rgba(${rgb}, 0.5)`);
+  g.addColorStop(0.55, `rgba(${rgb}, 0.32)`);
+  g.addColorStop(0.85, `rgba(${rgb}, 0.1)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
-  groundTex = new THREE.CanvasTexture(c);
-  return groundTex;
-}
+});
 
 interface GroundWashProps {
   position: [number, number, number];
@@ -156,7 +172,8 @@ interface GroundWashProps {
  * same authored-shadow doctrine as BlobShadow, cut wider and flatter.
  */
 export function GroundWash({ position, width, depth, opacity = 0.5 }: GroundWashProps) {
-  const tex = useMemo(() => groundWashTexture(), []);
+  const pal = usePalette();
+  const tex = useMemo(() => groundWashTexture(pal.graphite), [pal.graphite]);
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={position}>
       <planeGeometry args={[width, depth]} />

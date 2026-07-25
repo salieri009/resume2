@@ -103,8 +103,18 @@ export function TeardownController({
 
   useEffect(() => {
     if (reducedMotion) {
-      onInk(0);
+      /* Reduced motion means "jump to the final pose", not "skip three of the
+         five registers". This resolved fill and blueprint nowhere, so the shell
+         collapsed solid instead of dissolving to a blueprint skeleton — the
+         exit's whole argument (solid → wireframe → blueprint → line → void)
+         reduced to two states. It also never latched `done`, so a second effect
+         run could fire `onComplete` twice. */
+      if (done.current) return;
+      done.current = true;
+      onFill?.(0.06);
+      onBlueprint?.(1);
       onExtrude(0);
+      onInk(0);
       onComplete();
       invalidate();
       return;
