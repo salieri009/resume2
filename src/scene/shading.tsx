@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { SMALLEST_MARK, useStationScale } from './legibility';
 import { usePalette } from './palette';
 import { SUN_GROUND, SUN_RUN } from './SiteLights';
 
@@ -125,7 +126,17 @@ interface BlobShadowProps {
  */
 export function BlobShadow({ position, width, depth, opacity = 0.3, rise = 0 }: BlobShadowProps) {
   const pal = usePalette();
+  const scale = useStationScale();
   const tex = useMemo(() => softShadowTexture(pal.graphite), [pal.graphite]);
+  /**
+   * A drawing has a smallest mark. At the lobby station (30 px per metre) the
+   * greenhouse's twenty-four frost shadows are 85 mm across — two and a half
+   * pixels each, under the width of the heaviest line in the building, and
+   * twenty-four draw calls apiece to smudge a plinth they cannot describe.
+   * They are detail at the greenhouse's own station and noise at every other,
+   * which is what an authored shadow being sub-pixel actually means.
+   */
+  if (Math.min(width, depth) * scale < SMALLEST_MARK) return null;
   const tail = rise * SUN_RUN;
   const raked = tail > 1e-4;
   const [gx, gz] = SUN_GROUND;

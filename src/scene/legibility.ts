@@ -46,6 +46,27 @@ export function useReading(): number {
   return useContext(ReadingContext);
 }
 
+const ScaleContext = createContext(DRAWING_SCALE);
+export const ScaleProvider = ScaleContext.Provider;
+
+/**
+ * The current station's scale in pixels per metre.
+ *
+ * The register above answers "which way should this be drawn"; this answers
+ * "will it be seen at all". A drawing has a smallest mark, and anything below
+ * it is not detail — it is noise that costs a draw call.
+ */
+export function useStationScale(): number {
+  return useContext(ScaleContext);
+}
+
+/**
+ * The smallest mark, in CSS pixels. Under this an authored shadow is narrower
+ * than the heaviest line in the building draws, so it can only muddy the mark
+ * it sits beneath.
+ */
+export const SMALLEST_MARK = 6;
+
 /** Interpolate a value from its drawing-register setting to its reading one. */
 export function byRegister(reading: number, atDrawing: number, atReading: number): number {
   return atDrawing + (atReading - atDrawing) * reading;

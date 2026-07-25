@@ -198,10 +198,27 @@ export function CaptionPlate({
     .filter(Boolean)
     .join(' ');
 
-  /* Keep the DOM plate inside the viewport after drei projects its anchor. */
-  useFrame(() => {
+  /**
+   * Keep the DOM plate inside the viewport after drei projects its anchor.
+   *
+   * Only while the camera is actually moving. The clamp needs
+   * `getBoundingClientRect`, which forces a synchronous layout, and this ran
+   * every rendered frame per plate — the timeline hall mounts seven, and a
+   * 1.35 s station move asks for ~80 frames, so entering that room cost around
+   * 560 forced layouts to recompute a number that only changes when the plate
+   * moves on screen. The plate is world-anchored, so it moves when and only
+   * when the camera does, and bible 05 makes a resting camera perfectly still:
+   * at rest this now costs nothing. One settling frame after the move ends
+   * catches the final pose.
+   */
+  const lastCam = useRef('');
+  useFrame(({ camera }) => {
     const el = plateRef.current;
     if (!el) return;
+    const p = camera.position;
+    const key = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${camera.zoom.toFixed(2)}`;
+    if (key === lastCam.current) return;
+    lastCam.current = key;
     el.style.setProperty('--cap-dx', '0px');
     el.style.setProperty('--cap-dy', '0px');
     const r = el.getBoundingClientRect();

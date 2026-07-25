@@ -6,7 +6,7 @@ import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
 import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
 import { ROOF_FOG } from './datum';
-import { readingFactor, ReadingProvider } from './legibility';
+import { readingFactor, ReadingProvider, ScaleProvider } from './legibility';
 import { BootController, BuildingMass, SiteLights, TeardownController } from './BuildingMass';
 import { getScenePalette, PaletteProvider } from './palette';
 
@@ -184,10 +184,8 @@ export function SiteRoot({ webgl }: SiteRootProps) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const reading = useMemo(
-    () => readingFactor(stationScale(preset, viewportH)),
-    [preset, viewportH],
-  );
+  const scale = useMemo(() => stationScale(preset, viewportH), [preset, viewportH]);
+  const reading = useMemo(() => readingFactor(scale), [scale]);
   const clear = pal.paper;
   const enteredRoom = phase === 'room' ? room : null;
 
@@ -255,6 +253,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         <Suspense fallback={null}>
           <PaletteProvider value={pal}>
            <ReadingProvider value={reading}>
+           <ScaleProvider value={scale}>
             <SceneProbe />
             {/* Every geometry change the resting scene can make: the phase swap
                 (boot / lobby / undraw), entering a room (which thins levels out
@@ -288,6 +287,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
                 onSubStop={setSubStop}
               />
             )}
+           </ScaleProvider>
            </ReadingProvider>
           </PaletteProvider>
         </Suspense>
