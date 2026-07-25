@@ -159,11 +159,12 @@ export const INK_TONE: Record<InkRole, number> = {
 
 /**
  * Half-depth of the grade, in metres, and the alpha the far edge lands on.
- * The span is the tower's own plan half-depth on the diagonal stations —
- * (FW/2 + FD/2)·cos 45° ≈ 4.95 — so the near face lands at full ink and the far
- * face at `far`, with the section's interior spread across the whole ramp.
+ * The span is the tower's own plan half-depth as the whole-tower stations see
+ * it — a little under 4 m on their bearing — so the near face lands at full ink
+ * and the far face near `far`, with the section's interior spread across the
+ * whole ramp rather than bunched at one end of it.
  */
-export const INK_RECEDE = { span: 5, far: 0.45 };
+export const INK_RECEDE = { span: 4, far: 0.45 };
 
 const RECEDE_VERT_HOOK = '#include <fog_vertex>';
 const RECEDE_FRAG_HOOK = 'vec4 diffuseColor = vec4( diffuse, alpha );';

@@ -38,27 +38,41 @@ import { makeEngraving } from './textures';
 /* ── Where the register stands ───────────────────────────────────────────── */
 
 /**
- * Both whole-tower stations (`boot`, `lobby` in `camera/OrthoRig`) sit on the
- * +x/+z diagonal, so the camera's screen-right axis is the same world vector
- * for both: (+x, −z) at 45°. The register is therefore a plane rotated a
- * quarter-turn about Y, pushed out along screen-*left* — which is what makes it
- * land beside the drawing rather than on it, and keeps it there whether the
- * visitor is at the boot elevation or the lobby's.
+ * The register is a flat plane turned to face the camera and pushed out along
+ * the camera's screen-*left*, which is what makes it land beside the drawing
+ * rather than on it.
  *
- * The offset is along the camera's x axis exactly, which is orthogonal to its
+ * Both whole-tower stations (`boot`, `lobby` in `camera/OrthoRig`) share one
+ * ground azimuth — deliberately, so the opening move is a dolly rather than an
+ * orbit — which is the only reason a fixed plane can serve both. `STATION_TURN`
+ * is that azimuth expressed as the plane's turn about Y, and it is the single
+ * number in this file that is a *reading* of another file rather than a
+ * derivation from it: the one thing to revisit if a whole-tower station is ever
+ * recomposed. Everything else follows from it.
+ *
+ * The offset runs along the camera's x axis exactly, which is orthogonal to its
  * up axis, so every code lands at precisely the screen height of the plate line
- * it names. That is a property of the geometry, not a number that was nudged
- * until it looked right; move the stations' elevation and it still holds.
+ * it names. That is a property of the geometry rather than a number nudged
+ * until it looked right: change the stations' elevation and it still holds.
  */
 const REGISTER_D = 8.6;
 
 /**
- * Where the building's own silhouette ends, in the register's local x. The
- * footprint's near-left corner projects onto the screen-right axis at
- * (FW/2 + FD/2)·cos 45°, so the extension lines can be run to a fixed length
- * and still stop the same short distance off the massing at every level.
+ * `lobby` stands at [4.0, 12, 20.8] and `boot` at [4.9, 22, 25.0] — the same
+ * bearing, seen from two heights. A plane whose normal is that bearing faces
+ * both, and turning it by atan2(x, z) is what puts it there.
  */
-const BUILD_EDGE = REGISTER_D - (FW / 2 + FD / 2) * Math.SQRT1_2;
+const STATION_TURN = Math.atan2(4.0, 20.8);
+
+/**
+ * Where the building's own silhouette ends, in the register's local x — the
+ * footprint's half-width and half-depth projected onto the camera's screen-right
+ * axis. Deriving it means the extension lines can be run to one length and still
+ * stop the same short distance off the massing at every level, whatever bearing
+ * the stations are composed on.
+ */
+const BUILD_EDGE =
+  REGISTER_D - ((FW / 2) * Math.cos(STATION_TURN) + (FD / 2) * Math.sin(STATION_TURN));
 
 /** The drafting gap: a leader never touches the thing it points at. */
 const GAP = 0.3;
@@ -209,8 +223,12 @@ export function Annotation({ towerInView = false }: AnnotationProps) {
   return (
     <group
       name="datum-register"
-      position={[-REGISTER_D * Math.SQRT1_2, 0, REGISTER_D * Math.SQRT1_2]}
-      rotation={[0, Math.PI / 4, 0]}
+      position={[
+        -REGISTER_D * Math.cos(STATION_TURN),
+        0,
+        REGISTER_D * Math.sin(STATION_TURN),
+      ]}
+      rotation={[0, STATION_TURN, 0]}
     >
       {/* Extension lines and the string — hairline (bible 07's lightest tier). */}
       <lineSegments geometry={ruleGeom} renderOrder={OVERLAY_ORDER}>

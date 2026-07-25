@@ -46,7 +46,7 @@ function wrapText(
  * "on the resin's tone, not floating on white." Same CanvasTexture technique
  * as the roof identity plate; regenerated on language / print change.
  */
-function useThesisMap(): THREE.CanvasTexture {
+function useThesisMap(ghost = false): THREE.CanvasTexture {
   const { lang } = useSite();
   const t = STRINGS[lang];
   const pal = usePalette();
@@ -59,11 +59,16 @@ function useThesisMap(): THREE.CanvasTexture {
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
 
-    ctx.fillStyle = pal.resin;
-    ctx.fillRect(0, 0, w, h);
+    // The ghost carries lettering on a transparent ground, so it can be laid
+    // over whatever stands in front of the wall without also laying a rectangle
+    // of resin over it.
+    if (!ghost) {
+      ctx.fillStyle = pal.resin;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-    const ink = pal.ink;
-    const mute = pal.mute;
+    const ink = ghost ? pal.graphite : pal.ink;
+    const mute = ghost ? pal.graphite : pal.mute;
     const padX = 48;
     let y = 50;
 
@@ -97,7 +102,7 @@ function useThesisMap(): THREE.CanvasTexture {
     map.anisotropy = 4;
     map.needsUpdate = true;
     return map;
-  }, [lang, pal.ink, pal.mute, pal.resin, t.tagline]);
+  }, [ghost, lang, pal.graphite, pal.ink, pal.mute, pal.resin, t.tagline]);
 
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
@@ -109,13 +114,44 @@ interface ThesisInscriptionProps {
   height: number;
 }
 
-/** The engraved plane, mounted just proud of the thesis wall's front face. */
+/**
+ * The engraved plane, mounted just proud of the thesis wall's front face — and
+ * behind it a second, ghosted copy that ignores depth entirely.
+ *
+ * Revision B put a colonnade in front of this wall: three columns on the
+ * z = −2.6 bay line stand 100–300 mm off the inscription and chop the sentence
+ * into three panels. Architecturally that is simply what a section with a
+ * colonnade produces, and moving the wall inboard would contradict bible 02
+ * ("the north face carries the thesis wall on its inner side"). So the drawing
+ * answers it the way drawings have always answered it: what passes in front of
+ * the thing being read is not allowed to erase it. The hidden-line register —
+ * the same convention as a dashed edge behind a mass — carries the lettering
+ * across the columns at a whisper, and the reader loses no words to structure.
+ *
+ * The ghost is ink on a transparent ground, so in the clear spans it only
+ * deepens letters that are already there; it is legible only where something
+ * would otherwise have swallowed them.
+ */
 export function ThesisInscription({ position, width, height }: ThesisInscriptionProps) {
   const map = useThesisMap();
+  const ghostMap = useThesisMap(true);
   return (
-    <mesh position={position}>
-      <planeGeometry args={[width, height]} />
-      <meshStandardMaterial map={map} color="#ffffff" roughness={0.78} metalness={0} toneMapped={false} />
-    </mesh>
+    <group position={position}>
+      <mesh>
+        <planeGeometry args={[width, height]} />
+        <meshStandardMaterial map={map} color="#ffffff" roughness={0.78} metalness={0} toneMapped={false} />
+      </mesh>
+      <mesh renderOrder={4}>
+        <planeGeometry args={[width, height]} />
+        <meshBasicMaterial
+          map={ghostMap}
+          transparent
+          opacity={0.42}
+          depthTest={false}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
   );
 }
