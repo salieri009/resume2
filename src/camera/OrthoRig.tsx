@@ -93,9 +93,18 @@ const PRESETS: Record<ViewPreset, Station> = {
   // The records floor, and its one pan west to the reading desk.
   archive: { position: [4.5, 16.0, 7.0], lookAt: [0.4, 13.85, -0.5], zoom: 240 },
   library: { position: [2.5, 15.7, 7.0], lookAt: [-1.7, 13.6, 0.7], zoom: 290 },
-  // High frontal: the building below the frame's waist, fog above. Aimed above
-  // the crown so the roof deck lands low and the air over it is the subject.
-  roof: { position: [0, 21, 12], lookAt: [0, 17.0, 0], fitHeight: 10 },
+  // High frontal, and the one station composed on a single object: "the
+  // building's massing holds the frame's lower third; above and around it,
+  // unbroken white… the eye falls to the plate because it is the only thing
+  // left to read" (concept R-ROOF).
+  //
+  // The plate's centre is the roof deck (16.2) + posts (0.35) + half its own
+  // 2.0 m, so 17.55; the gaze sits a little above it to drop the massing. At
+  // fitHeight 5.8 the plate stands ~200 px wide and a third of the frame tall,
+  // which is the difference between a plaque and a stray card. Elevation is
+  // 23.8°, low enough that the crown ring reads as a frame around the plate
+  // rather than a cage seen from above.
+  roof: { position: [0, 22, 9.5], lookAt: [0, 17.8, 0], fitHeight: 5.8 },
 };
 
 /** Resolve a station's zoom against the live viewport (see `fitHeight`). */

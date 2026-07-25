@@ -115,8 +115,16 @@ export const COLUMN_XZ: [number, number][] = BAY_X.flatMap((x) =>
  */
 export const ATRIUM = { x: 0, z: 2.1, w: 4.0, d: 1.2 };
 
-/** The lantern over the void, on the roof deck. */
-export const LANTERN_H = 1.1;
+/**
+ * The lantern over the void, on the roof deck.
+ *
+ * 450 mm, not the 1.1 m it was built at. A glass box that stands over a metre
+ * proud of its deck is not a lantern, it is a penthouse — and at the roof
+ * station it was the largest object in frame, nearer the camera than the
+ * identity plaque and four times its width, which is the direct cause of "the
+ * plaque is invisible". A rooflight over a light slot lies close to the deck.
+ */
+export const LANTERN_H = 0.45;
 
 /**
  * Excavation — the sheet is cut open around the foundation, permanently, with a
@@ -131,12 +139,15 @@ export const EXCAVATION = { w: 11, d: 9 };
  * references."
  *
  * Camera-relative, and tuned against the roof station in `OrthoRig`. From there
- * the identity plaque sits ~12.6 units out and the lobby floor ~18, so the fog
- * barely touches the exhibit while the tower below it dissolves as it descends
- * — the building running out of references beneath you, which is the whole
- * point of arriving here last.
+ * the identity plaque sits ~10.4 units out and the lobby floor ~17.6, so the
+ * fog does not touch the plaque at all while the tower below it dissolves as it
+ * descends — the building running out of references beneath you, which is the
+ * whole point of arriving here last.
+ *
+ * This never rendered before Revision B.1: the `<fog>` was mounted inside a
+ * `<group>`, where `attach="fog"` sets a property three does not read.
  */
-export const ROOF_FOG = { near: 12, far: 26 };
+export const ROOF_FOG = { near: 11, far: 24 };
 
 /**
  * Where each level's exhibits stand, in floor-local coordinates.
