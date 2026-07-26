@@ -173,10 +173,24 @@ export const STATION_AZIMUTH = (79 * Math.PI) / 180;
  * hand-composed pose, and "ascent is narrative, descent is candor" (bible 02)
  * was a sentence the camera did not participate in.
  *
- *   D = 9.5 m out, θ = 22° up
- *   x = D·cos 79° = 1.813   y = D·tan 22° = 3.838   z = D·sin 79° = 9.325
+ *   D = 2.2 m out, θ = 22° up
+ *   x = D·cos 79° = 0.420   y = D·tan 22° = 0.889   z = D·sin 79° = 2.159
+ *
+ * **The distance puts the camera inside the building, and that is the whole
+ * point of it.** In parallel projection distance buys nothing — `fitHeight`
+ * owns the scale and a metre reads as a metre at any range — so the only thing
+ * D decides is what stands between the camera and the exhibit. At 9.5 m the
+ * station sat outside the envelope and read every floor through its own south
+ * facade: the curtain, its mullions, the spandrel band. On L4, which is a solid
+ * vault, it read a blank wall and the archive was simply not there.
+ *
+ * At 2.2 m every stop falls inside the 120 mm perimeter (the furthest, the
+ * library at z = 0.7, lands at 2.86 against an inner face of 2.94), so the
+ * facade is *behind* the camera and culls itself. You are in the room. The
+ * angle — which is what the eye actually reads in an orthographic frame — is
+ * unchanged, and so is the single-vector invariant.
  */
-const FLOOR_DIST = 9.5;
+const FLOOR_DIST = 2.2;
 const FLOOR_PITCH = (22 * Math.PI) / 180;
 export const FLOOR_OFFSET: [number, number, number] = [
   FLOOR_DIST * Math.cos(STATION_AZIMUTH),
