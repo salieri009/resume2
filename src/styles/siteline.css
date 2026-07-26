@@ -55,8 +55,15 @@ html[data-experience='siteline'] #root {
      field, the title-block column and (through `.site-field`) the camera. */
   --sheet-pad: clamp(0.75rem, 1.5vw, 1.5rem);
   --block-w: clamp(20rem, 26vw, 26rem);
-  /* Which edge the title block eats. Side by side up to 1100 px, stacked
-     below it — the fold swaps which of these two is the column's. */
+  /* The keynote column (REVISION C). A drawing sheet puts its keynotes beside
+     the drawing, not stacked under the title block — and measured, the field
+     was 77–85% empty paper while the title-block column overflowed by up to
+     482 px. The tower is 266 x 727: tall and thin, so the field's width was
+     the waste. Taking a column off its left costs the drawing nothing and
+     pays for every card. */
+  --keynote-w: clamp(16rem, 23vw, 21rem);
+  /* Which edges the two columns eat. The fold swaps them for the bottom. */
+  --field-left: calc(var(--keynote-w) + var(--sheet-pad) * 2);
   --field-right: calc(var(--block-w) + var(--sheet-pad) * 2);
   --field-bottom: var(--sheet-pad);
   position: relative;
@@ -259,10 +266,31 @@ html[data-experience='siteline'] #root {
 .site-field {
   position: absolute;
   top: var(--sheet-pad);
-  left: var(--sheet-pad);
+  left: var(--field-left);
   right: var(--field-right);
   bottom: var(--field-bottom);
   pointer-events: none;
+}
+
+/* No keynotes, no column: the drawing takes the whole width back. */
+.site-app[data-keynotes='off'] {
+  --field-left: var(--sheet-pad);
+}
+
+/* The keynote column — the sheet index, at the drawing's own eye level. */
+.site-keynotes {
+  position: absolute;
+  top: var(--sheet-pad);
+  left: var(--sheet-pad);
+  bottom: var(--sheet-pad);
+  width: var(--keynote-w);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  pointer-events: auto;
 }
 
 /* In plan mode there is no sheet — the fallback is one — so the wrapper leaves
@@ -282,7 +310,7 @@ html[data-experience='siteline'] #root {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  /* One scroll region, not four (REVISION D).
+  /* One scroll region, not four (REVISION C).
      The column holds identity, work, thesis and gauge, and at 900 px that is
      about 150 px more than it has. Sharing the deficit between cells is the
      wrong answer — it squeezed the work index to 116 px, which is the one
@@ -343,7 +371,7 @@ html[data-experience='siteline'] #root {
   overflow: visible;
 }
 /* The room's spec sheet is the drawing and takes the slack; the lobby thesis
-   is a note and takes its own height. Before Revision D the thesis carried the
+   is a note and takes its own height. Before the hiring pass the thesis carried the
    degree block and both CTAs and stretching it was right — it is three lines
    now, and a three-line note stretched to 500 px is a plate of whitespace. */
 /* Both take their own height — the column is what scrolls now. */
@@ -372,9 +400,16 @@ html[data-experience='siteline'] #root {
     /* A folded sheet gives the title block a deeper strip than a side column
        needs to be wide — it has to hold the same four cells in a third of the
        height, and a gauge squeezed under 15rem loses the basement. */
-    --block-h: clamp(16rem, 33vh, 20rem);
+    --block-h: clamp(17rem, 35vh, 21rem);
+    --field-left: var(--sheet-pad);
     --field-right: var(--sheet-pad);
     --field-bottom: calc(var(--block-h) + var(--sheet-pad) * 2);
+  }
+  /* A folded sheet has one edge to spend and the title block has it. The
+     sheet index survives as the strip in the stamp, which is the same list
+     with the titles dropped — see `WorkIndex`. */
+  .site-keynotes {
+    display: none;
   }
   .site-app[data-sheet='drawn'] .site-block {
     top: auto;
@@ -394,7 +429,7 @@ html[data-experience='siteline'] #root {
     /* Wide enough that the qualification does not wrap to three lines and push
        the résumé button — the one thing a recruiter takes away — out of the
        cell and behind a scroll. */
-    flex: 0 0 15rem;
+    flex: 0 0 16rem;
     overflow: auto;
     /* Nothing to stick to in a row — the stamp is already a fixed cell. */
     position: static;
@@ -1981,6 +2016,7 @@ html[data-experience='siteline'] #root {
      the chrome, the title block and the panels in one, but they stay listed:
      in plan mode the wrapper leaves no box and hides nothing. */
   .site-block,
+  .site-keynotes,
   .site-field,
   .site-end,
   .site-canvas,

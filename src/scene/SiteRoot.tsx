@@ -15,7 +15,13 @@ import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
 import { ROOF_FOG } from './datum';
 import { FieldProvider, isMeasured, WHOLE_CANVAS, type FieldRect } from './field';
 import { readingFactor, ReadingProvider, ScaleProvider } from './legibility';
-import { BootController, BuildingMass, SiteLights, TeardownController } from './BuildingMass';
+import {
+  BootController,
+  BuildingMass,
+  SHADOW_FLOOR,
+  SiteLights,
+  TeardownController,
+} from './BuildingMass';
 import { getScenePalette, PaletteProvider } from './palette';
 
 interface SiteRootProps {
@@ -128,10 +134,21 @@ function TeardownScene({
       onFill={setFill}
       onBlueprint={setBlueprint}
     >
-      {/* The undraw dissolves the mass; `teardownFill` crossing SHADOW_FLOOR is
-          a real geometry change (the shell stops casting), and the extrude
-          collapse is another. */}
-      <ShadowSync token={`end:${extrude.toFixed(3)}:${fill.toFixed(3)}`} />
+      {/* The undraw dissolves the mass, and while anything is still casting
+          that is a geometry change per frame — the map has to keep up.
+          The token used to carry `extrude` and `fill` at three decimals for
+          the whole 5.1 s, which re-armed the shadow map on every tick of it.
+          But `fill` crosses SHADOW_FLOOR at ~0.55 s and after that the scene
+          has no casters at all: the remaining ~4.5 s were re-rendering a
+          shadow map of nothing, in a file whose stated discipline is
+          `autoUpdate = false`. Past the floor the token freezes. */}
+      <ShadowSync
+        token={
+          fill >= SHADOW_FLOOR
+            ? `end:${extrude.toFixed(3)}:${fill.toFixed(3)}`
+            : 'end:dark'
+        }
+      />
       <BuildingMass
         extrude={extrude}
         ink={ink}
@@ -169,6 +186,22 @@ export function SiteRoot({ webgl }: SiteRootProps) {
     finishBoot();
   }, [finishBoot]);
   const onTeardownComplete = useCallback(() => setEnded(true), []);
+
+  /**
+   * The demolition is allowed to happen more than once.
+   *
+   * `ended` latched true when the teardown finished and was cleared in exactly
+   * one place — the REOPEN button's own handler. Leave `#/end` any other way,
+   * and browser Back is the obvious other way, and the flag stayed set: coming
+   * back to the roof and pressing END OF SET again made
+   * `phase === 'end' && ended` true on the very first frame, so the end card
+   * covered the whole 5.1 s undraw. The building came down behind a curtain.
+   *
+   * The flag belongs to the phase, not to the button, so the phase clears it.
+   */
+  useEffect(() => {
+    if (phase !== 'end') setEnded(false);
+  }, [phase]);
 
   const preset = useMemo(
     () =>
@@ -393,7 +426,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
            treatment earlier; this one never was. Only one control here, so the
            trap is simply "Tab goes nowhere else". */
         <div className="site-end" role="dialog" aria-modal="true" aria-label="End of set">
-          <p className="site-end-stamp">REVISION B · END OF SET</p>
+          <p className="site-end-stamp">REVISION C · END OF SET</p>
           <button
             type="button"
             className="site-btn"
@@ -401,10 +434,10 @@ export function SiteRoot({ webgl }: SiteRootProps) {
             onKeyDown={(e) => {
               if (e.key === 'Tab') e.preventDefault();
             }}
-            onClick={() => {
-              setEnded(false);
-              reopen();
-            }}
+            /* `reopen` puts the phase back to 'boot'; the effect above clears
+               `ended` off the back of that. Clearing it here as well was the
+               only thing keeping the second demolition from being visible. */
+            onClick={reopen}
           >
             REOPEN THE SET
           </button>

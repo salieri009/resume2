@@ -1,4 +1,4 @@
-import type { FloorId, RoomId } from '../building/program';
+import type { RoomId } from '../building/program';
 import type { SKILL_PROOFS } from './academic';
 
 /**
@@ -16,8 +16,17 @@ export interface CoreRiser {
   trade: string;
   /** The stencilled tools, in reading order (bible content binding). */
   tools: string[];
-  /** The room this riser serves — the pipe's destination plate. */
-  serves: { floor: FloorId; room: RoomId; tag: string };
+  /**
+   * The room this riser serves — the pipe's destination plate.
+   *
+   * The room alone. It used to be `{ floor, room, tag }`, and two of those
+   * three were restatements of the first: `floor` said `'L2'` for gundam and
+   * farm, which have been on L3 since Revision B, so `goTo` looked them up in
+   * L2's room list, found nothing, and returned silently. Two of the five
+   * buttons on this panel did nothing at all, and the engraved plate in the
+   * 3D said the same wrong thing. Derived facts are not data.
+   */
+  serves: RoomId;
   /** An extra fitting noted on the gauge (e.g. a managed service). */
   extra?: string;
 }
@@ -28,14 +37,14 @@ export const CORE_RISERS: CoreRiser[] = [
     letter: 'A',
     trade: 'ENTERPRISE',
     tools: ['Java', 'Python', 'C#', 'C++'],
-    serves: { floor: 'L2', room: 'iotbay', tag: 'A-102 · IOTBAY' },
+    serves: 'iotbay',
   },
   {
     id: 'ai',
     letter: 'B',
     trade: 'AI / DEEP LEARNING',
     tools: ['Neural Nets', 'CNN', 'YOLOv8', 'PyTorch'],
-    serves: { floor: 'L2', room: 'crowd', tag: 'A-101 · CROWD' },
+    serves: 'crowd',
     extra: 'SageMaker',
   },
   {
@@ -43,21 +52,21 @@ export const CORE_RISERS: CoreRiser[] = [
     letter: 'C',
     trade: 'CLOUD & DATA',
     tools: ['AWS', 'Docker', 'Data Engineering', 'PostgreSQL'],
-    serves: { floor: 'L2', room: 'gundam', tag: 'A-104 · GUNDAM' },
+    serves: 'gundam',
   },
   {
     id: 'graphics',
     letter: 'D',
     trade: 'GRAPHICS',
     tools: ['Three.js', 'GLSL', 'WebGL'],
-    serves: { floor: 'L2', room: 'farm', tag: 'A-103 · FARM' },
+    serves: 'farm',
   },
   {
     id: 'interactive',
     letter: 'E',
     trade: 'FRONTEND',
     tools: ['HTML/CSS', 'JavaScript', 'React', 'Next.js'],
-    serves: { floor: 'L2', room: 'crowd', tag: 'A-101 · CROWD' },
+    serves: 'crowd',
   },
 ];
 

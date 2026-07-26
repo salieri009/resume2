@@ -33,6 +33,8 @@ import type { RoomBlockProps } from './rooms/types';
 /** Re-exported so existing importers keep one entry point into the scene. */
 export { SiteLights } from './SiteLights';
 export { BootController, TeardownController } from './Construction';
+/** The alpha below which a member stops casting — the teardown reads it too. */
+export { SHADOW_FLOOR } from './Shell';
 
 const LAB_BLOCKS: Partial<Record<RoomId, ComponentType<RoomBlockProps>>> = {
   crowd: CrowdObservatory,
@@ -130,7 +132,7 @@ export function BuildingMass({
         {enteredRoom === 'core' && <CoreRisers reducedMotion={reducedMotion} />}
         {enteredRoom === 'server' && <ServerRoom />}
         {(enteredRoom === 'archive' || enteredRoom === 'library') && (
-          <ArchiveLibrary focus={enteredRoom} reducedMotion={reducedMotion} />
+          <ArchiveLibrary reducedMotion={reducedMotion} />
         )}
         {enteredRoom === 'roof' && <RoofPlate />}
 

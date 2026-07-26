@@ -37,7 +37,16 @@ export function StationAnnouncer() {
       first.current = false;
       return;
     }
-    if (phase === 'boot' || phase === 'end') return;
+    if (phase === 'boot') return;
+    /* The exit was the one station this never spoke. A visitor who is not
+       watching the model pressed END OF SET and heard nothing at all: no
+       announcement, no title change, and the only control left on the sheet
+       behind a dialog they were never told had opened. It is a station like
+       any other and it gets named like one. */
+    if (phase === 'end') {
+      setMessage('END OF SET');
+      return;
+    }
     const label = FLOORS.find((f) => f.id === floor)?.label ?? floor;
     setMessage(room === 'lobby' ? `${floor} · ${label}` : `${floor} · ${label} · ${tagOf(room)}`);
   }, [floor, room, phase]);
@@ -46,7 +55,11 @@ export function StationAnnouncer() {
     // The document title is the other half of the same channel: it is what a
     // screen reader reads on a browser Back, and what a bookmark keeps.
     document.title =
-      phase === 'room' && room !== 'lobby' ? `${tagOf(room)} — ${SITE_TITLE}` : SITE_TITLE;
+      phase === 'end'
+        ? `End of set — ${SITE_TITLE}`
+        : phase === 'room' && room !== 'lobby'
+          ? `${tagOf(room)} — ${SITE_TITLE}`
+          : SITE_TITLE;
   }, [room, phase]);
 
   return (

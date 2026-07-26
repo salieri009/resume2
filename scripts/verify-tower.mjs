@@ -22,6 +22,7 @@
  */
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'fs';
+import { createHash } from 'crypto';
 
 const args = process.argv.slice(2);
 const BASE = (args.find((a) => a.startsWith('--base=')) ?? '--base=http://localhost:5173').split('=')[1];
@@ -257,7 +258,13 @@ async function settle(hash, timeout = 12000) {
   await page.waitForFunction(
     () => {
       const c = window.__site.camera;
-      const key = `${c.position.x.toFixed(4)},${c.position.y.toFixed(4)},${c.position.z.toFixed(4)},${c.zoom.toFixed(3)}`;
+      /* The frustum is part of the pose. Composing against the drawing field
+         moves `left`/`right` without touching position or zoom, so a key made
+         of those two alone reports "still" while the camera is still sliding
+         the drawing across the sheet — which is exactly what it did when the
+         keynote column landed after the boot tween ended. Fourth time this
+         harness has been wrong about *when* rather than *what*. */
+      const key = `${c.position.x.toFixed(4)},${c.position.y.toFixed(4)},${c.position.z.toFixed(4)},${c.zoom.toFixed(3)},${c.left.toFixed(3)},${c.right.toFixed(3)}`;
       const w = window;
       const still = w.__camKey === key ? (w.__camStill ?? 0) + 1 : 0;
       w.__camKey = key;
@@ -485,21 +492,32 @@ await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
 const noteNow = () =>
   page.evaluate(() => document.querySelector('.site-anno')?.textContent?.trim() ?? '');
 const reached = new Map();
+/* Down the middle of the *drawing field*, not the middle of the window — the
+   keynote column moved the drawing right and a hard-coded 500 now lands on
+   blank paper. */
+const probeX = await page.evaluate(() => {
+  const r = document.querySelector('.site-field')?.getBoundingClientRect();
+  return r ? Math.round(r.x + r.width / 2) : Math.round(window.innerWidth / 2);
+});
 for (let y = 120; y < 840; y += 18) {
-  await page.mouse.move(500, y);
+  await page.mouse.move(probeX, y);
   await page.waitForTimeout(60);
   const n = await noteNow();
   const m = /^LEVEL · (\S+)/.exec(n);
-  if (m && !reached.has(m[1])) reached.set(m[1], y);
+  if (m) (reached.get(m[1]) ?? reached.set(m[1], []).get(m[1])).push(y);
 }
+/* Click the middle of a band, not the first row the scan saw it on: that first
+   row is the band's top edge, often a one-pixel sliver, and a click there lands
+   on the plate above as often as on the plate itself. */
+for (const [id, ys] of reached) reached.set(id, ys[Math.floor(ys.length / 2)]);
 /* L0 is the station itself, so it raises no note — you are standing on it. */
 if (reached.size < 6) {
   bad(`model — only ${reached.size} levels answered the pointer ([${[...reached.keys()]}])`);
 } else {
   const [id, y] = [...reached.entries()][0];
-  await page.mouse.move(500, y);
+  await page.mouse.move(probeX, y);
   await page.waitForTimeout(120);
-  await page.mouse.click(500, y);
+  await page.mouse.click(probeX, y);
   await page.waitForTimeout(2200);
   const hash = await page.evaluate(() => window.location.hash);
   if (!hash.startsWith(`#/${id}`)) {
@@ -603,10 +621,133 @@ if (!fails.length) {
   ok('identity and all five work sheets sit above the fold at 1440×900 and 1280×800');
 }
 
+/**
+ * ── The core's five risers all lead somewhere ───────────────────────────────
+ *
+ * `CORE_RISERS[].serves` used to carry `{ floor, room, tag }`, and two of the
+ * three were restatements of the first. `floor` said `'L2'` for gundam and
+ * farm, which have been on L3 since Revision B, so `goTo` looked them up in
+ * L2's room list, found nothing and returned silently: two of the five buttons
+ * on this panel did nothing whatsoever, and nothing failed. Derived facts are
+ * not data — `serves` is a room now and the rest is computed.
+ */
+await page.setViewportSize({ width: 1440, height: 900 });
+await settle('#/B1/core');
+/* Buttons only. The schedule's last row is the intercom — an `<a>` out to the
+   library, not a riser — so counting every `.site-riser-serve` finds six. */
+const SERVE = 'button.site-riser-serve, button.site-spec-serve';
+await page.waitForSelector(SERVE, { timeout: 15000 });
+const serveCount = await page.evaluate((sel) => document.querySelectorAll(sel).length, SERVE);
+if (serveCount !== 5) {
+  bad(`core — ${serveCount} riser destination buttons, expected 5`);
+} else {
+  const landed = [];
+  for (let i = 0; i < 5; i++) {
+    await settle('#/B1/core');
+    await page.waitForSelector(SERVE, { timeout: 15000 });
+    await page.evaluate(
+      ([sel, n]) => document.querySelectorAll(sel)[n]?.click(),
+      [SERVE, i],
+    );
+    await page.waitForTimeout(2200);
+    landed.push(await page.evaluate(() => window.location.hash));
+  }
+  const dead = landed.filter((h) => h === '#/B1/core' || h === '#/B1');
+  if (dead.length) {
+    bad(`core — ${dead.length} of 5 riser buttons went nowhere (${landed.join(' ')})`);
+  } else {
+    ok(`all five core risers reach the room they serve (${[...new Set(landed)].length} distinct)`);
+  }
+}
+
+/**
+ * ── The sheet does not lie about its own revision ───────────────────────────
+ *
+ * Six user-visible places stamped `REVISION B` while the code had moved on —
+ * including one baked into the roof plaque's canvas texture, which no DOM check
+ * would ever have seen. For a site whose thesis is that a drawing tells the
+ * truth about what it draws, that is doctrine, not a typo.
+ */
+for (const [where, hash] of [
+  ['lobby', '#/L0'],
+  ['roof', '#/R/roof'],
+]) {
+  await settle(hash);
+  await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+  const stale = await page.evaluate(() => {
+    const text = document.querySelector('.site-app')?.innerText ?? '';
+    return (text.match(/REV(ISION)? B\b/g) ?? []).length;
+  });
+  if (stale) bad(`revision — ${where} still stamps REVISION B in the DOM (${stale}×)`);
+}
+if (!fails.length) ok('nothing on the sheet stamps a revision the code left behind');
+
+/**
+ * ── The demolition, twice ───────────────────────────────────────────────────
+ *
+ * `ended` used to latch true when the teardown finished and clear only inside
+ * the REOPEN button's handler. Leaving `#/end` by browser Back — the obvious
+ * other way out — left it set, so the *second* END OF SET rendered the end card
+ * on the first frame and the whole 5.1 s undraw happened behind it. Nothing in
+ * the harness could see that, because everything it checked was still true.
+ *
+ * So this exercises the exit twice and asserts the second one is still an
+ * animation: one second in, the card must not be up and the mass must still be
+ * standing.
+ */
+async function pressEndOfSet() {
+  return page.evaluate(() => {
+    const b = [...document.querySelectorAll('.site-spec button')].find((x) =>
+      /end|끝|終|set/i.test(x.textContent || ''),
+    );
+    if (!b) return false;
+    b.click();
+    return true;
+  });
+}
+await page.setViewportSize({ width: 1440, height: 900 });
+await settle('#/R/roof');
+await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+if (!(await pressEndOfSet())) {
+  bad('teardown — no END OF SET control on the roof panel');
+} else {
+  await page.waitForSelector('.site-end', { timeout: 15000 });
+  /* Out through Back, which is what left the flag set. */
+  await page.goBack();
+  await page.waitForTimeout(2500);
+  await settle('#/R/roof');
+  await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+  await pressEndOfSet();
+  await page.waitForTimeout(1000);
+  const midway = await page.evaluate(() => {
+    const { THREE, scene } = window.__site;
+    const tower = scene.getObjectByName('tower');
+    const box = tower ? new THREE.Box3().setFromObject(tower) : null;
+    return {
+      card: !!document.querySelector('.site-end'),
+      /* Still standing means the extrude has not collapsed the mass yet. */
+      height: box && !box.isEmpty() ? +(box.max.y - box.min.y).toFixed(2) : 0,
+    };
+  });
+  if (midway.card) bad('teardown — second exit showed the end card during the undraw');
+  if (midway.height < 8) {
+    bad(`teardown — second exit had already collapsed the mass at 1 s (h ${midway.height})`);
+  }
+  await page.waitForSelector('.site-end', { timeout: 15000 });
+  if (!fails.length) ok('the demolition plays in full on the second exit, not just the first');
+}
+
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {
   await settle(hash);
+  /* Arrival, not stillness. The boot camera holds its pose until `finishBoot`
+     releases it, so `settle` can return inside the boot — and it did: these two
+     cuts were byte-identical (md5 ac7d6791…) and neither was its own station.
+     Both were a boot frame. The gauge check was given this guard already; the
+     acceptance cuts, which are the *human* gate, never were. */
+  await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+  await page.waitForTimeout(900);
   await page.screenshot({ path: `${outDir}/cut-${name}.png` });
   notes.push(`  shot ${outDir}/cut-${name}.png`);
 }
@@ -616,6 +757,21 @@ await page.waitForFunction(() => !!window.__site, null, { timeout: 15000 });
 await page.waitForTimeout(2000);
 await page.screenshot({ path: `${outDir}/cut-boot.png` });
 notes.push(`  shot ${outDir}/cut-boot.png`);
+
+/* Three cuts must be three different pictures.
+   This check exists because they were not: `cut-lobby.png` and `cut-roof.png`
+   hashed identically for an unknown number of runs while the harness reported
+   "all checks passed", because nothing in it ever looked at what it had
+   photographed. A gate whose output nobody compares is not a gate. */
+{
+  const seen = new Map();
+  for (const name of ['lobby', 'roof', 'boot']) {
+    const digest = createHash('md5').update(readFileSync(`${outDir}/cut-${name}.png`)).digest('hex');
+    if (seen.has(digest)) bad(`cuts — ${name} is byte-identical to ${seen.get(digest)}`);
+    else seen.set(digest, name);
+  }
+  if (seen.size === 3) ok('the three acceptance cuts are three different frames');
+}
 
 if (consoleErrors.length) bad(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
 else ok('no console errors across the station sweep');

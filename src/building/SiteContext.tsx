@@ -30,6 +30,8 @@ interface SiteState {
   theme: Theme;
   reducedMotion: boolean;
   prefer2d: boolean;
+  /** Above the fold width the sheet has three columns and a keynote edge. */
+  wideSheet: boolean;
   printOpen: boolean;
   bootDone: boolean;
   /** Sub-station stop inside a room with a lateral pan (timeline hall, archive). */
@@ -81,6 +83,19 @@ function initialPrefer2d(): boolean {
   return window.matchMedia('(max-width: 767px)').matches;
 }
 
+/**
+ * Whether the sheet has an edge to spare for the keynote column.
+ *
+ * A media query rather than CSS alone because the sheet index has to *move*
+ * between two parents, not just restyle: beside the drawing when there is a
+ * third column, inside the title block when the sheet folds. Rendering it in
+ * both and hiding one would put five duplicate controls in the document and a
+ * duplicate id in the markup — the duplication this pass exists to remove.
+ */
+function initialWideSheet(): boolean {
+  return window.matchMedia('(min-width: 1101px)').matches;
+}
+
 export function SiteProvider({ children }: { children: ReactNode }) {
   /* An unrecognised hash is not an address; a cold load through one starts at
      the lobby like any other arrival. */
@@ -92,6 +107,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(initialTheme);
   const [reducedMotion] = useState(initialReduced);
   const [prefer2d, setPrefer2d] = useState(initialPrefer2d);
+  const [wideSheet, setWideSheet] = useState(initialWideSheet);
   const [printOpen, setPrintOpen] = useState(false);
   const [bootDone, setBootDone] = useState(reducedMotion);
   const [subStop, setSubStop] = useState(0);
@@ -108,6 +124,13 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const onChange = () => setPrefer2d(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1101px)');
+    const onChange = () => setWideSheet(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
@@ -325,6 +348,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       theme,
       reducedMotion,
       prefer2d,
+      wideSheet,
       printOpen,
       bootDone,
       subStop,
@@ -346,6 +370,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       theme,
       reducedMotion,
       prefer2d,
+      wideSheet,
       printOpen,
       bootDone,
       subStop,

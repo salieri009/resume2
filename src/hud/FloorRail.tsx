@@ -45,7 +45,7 @@ export function FloorRail() {
           actually *for* is the way back to the lobby, so that is all it says
           now. The thesis keeps its one plate. */}
       <button type="button" className="site-rail-brand" onClick={returnLobby}>
-        <span className="site-rail-code">SITE 009 · REV B · ORTHO</span>
+        <span className="site-rail-code">SITE 009 · REV C · ORTHO</span>
       </button>
       {/* Gauge and note are one plate in two parts, the way a drawing's key
           and its note are — hence the wrapper, which owns the shared edge. */}

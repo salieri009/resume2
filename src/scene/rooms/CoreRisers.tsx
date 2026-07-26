@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
+import { tagOf } from '../../building/program';
 import { SKILL_PROOFS, formatProof } from '../../data/academic';
 import { CORE_RISERS, RISER_GAUGE, type CoreRiser } from '../../data/skills';
 import { clearH, floorY, LEVEL } from '../datum';
@@ -173,7 +174,7 @@ export function CoreRisers({ reducedMotion }: { reducedMotion: boolean }) {
   const destMaps = useMemo(
     () =>
       CORE_RISERS.map((r) =>
-        labelTexture([`SERVES · ${r.serves.tag}`], { paper: pal.alum, ink: pal.graphite }, { w: 384, h: 84, size: 26 }),
+        labelTexture([`SERVES · ${tagOf(r.serves)}`], { paper: pal.alum, ink: pal.graphite }, { w: 384, h: 84, size: 26 }),
       ),
     [pal.alum, pal.graphite],
   );
@@ -285,7 +286,7 @@ export function CoreRisers({ reducedMotion }: { reducedMotion: boolean }) {
           lines={[
             `${active.letter} · ${active.trade}`,
             riserProof(active.id, active.extra).toUpperCase(),
-            `SERVES · ${active.serves.tag}`,
+            `SERVES · ${tagOf(active.serves)}`,
           ]}
           note
           wrap

@@ -170,7 +170,18 @@ export function parseHash(hash: string): SiteAddress | null {
   return { floor, room: first?.id ?? 'lobby', stop };
 }
 
-/** The address of the last state, which has a view but no floor of its own. */
+/**
+ * The address of the last state, which has a view but no floor of its own.
+ *
+ * It is deliberately the one address in the site that does not survive a
+ * reload. `parseHash` does not recognise `end` as a floor, so a cold load
+ * through it answers `null`, the visitor arrives at the lobby, and `finishBoot`
+ * replaces the hash — no URL/view mismatch, just no deep link. That is the
+ * right answer rather than an oversight: `#/end` is not a place, it is what is
+ * left after the building has been undrawn, and a set that opens already
+ * rolled up has nothing to say. Every other station is linkable precisely
+ * because it is somewhere you can stand.
+ */
 export const END_HASH = '#/end';
 
 export function toHash(floor: FloorId, room: RoomId, stop = 0): string {

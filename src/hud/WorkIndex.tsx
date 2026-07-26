@@ -3,7 +3,7 @@ import { useSite } from '../building/SiteContext';
 import { getLocalizedProject, PROJECT_ORDER } from '../data/projects';
 
 /**
- * The drawing index (REVISION D · E).
+ * The drawing index (REVISION C).
  *
  * A drawing set opens with a list of its sheets. This site did not have one,
  * and the omission was not a drafting oversight — it was the single largest
@@ -20,7 +20,7 @@ import { getLocalizedProject, PROJECT_ORDER } from '../data/projects';
  * specific row read "L2 · Laboratories". Every project — the stack, the role,
  * the shipped state — sat two clicks deep behind an unlabelled rectangle.
  *
- * Revision D listed the sheets and made the row the door. Revision E fixes
+ * The first pass listed the sheets and made the row the door. The second fixed
  * what that missed: the index unmounted the moment a project opened, which is
  * exactly when a reader wants the *next* one. Measured, the only remaining
  * route to a sibling project was the gauge, sitting 1948 px down an 857 px

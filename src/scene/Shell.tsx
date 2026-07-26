@@ -454,7 +454,7 @@ export function presenceAlpha(
  * ghosted level would throw a solid black shadow across the sheet. Below this
  * the mesh is a drawing, and a drawing does not cast.
  */
-const SHADOW_FLOOR = 0.5;
+export const SHADOW_FLOOR = 0.5;
 
 /* ── The shell ──────────────────────────────────────────────────────────── */
 

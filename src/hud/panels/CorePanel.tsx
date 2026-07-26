@@ -3,6 +3,7 @@ import { CORE_RISERS, RISER_DESC, RISER_GAUGE } from '../../data/skills';
 import { LINKS } from '../../data/profile';
 import { STRINGS } from '../../data/strings';
 import { useSite } from '../../building/SiteContext';
+import { floorOfRoom, tagOf } from '../../building/program';
 
 /** Ring weight tracks the pipe gauge — the heaviest trade draws the boldest symbol. */
 const symbolWeight = (id: keyof typeof RISER_GAUGE) =>
@@ -52,9 +53,9 @@ export function CorePanel() {
               <button
                 type="button"
                 className="site-riser-serve"
-                onClick={() => goTo(r.serves.floor, r.serves.room)}
+                onClick={() => goTo(floorOfRoom(r.serves), r.serves)}
               >
-                SERVES · {r.serves.tag} →
+                SERVES · {tagOf(r.serves)} →
               </button>
             </div>
           </div>

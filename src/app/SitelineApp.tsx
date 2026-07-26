@@ -206,10 +206,18 @@ function FocusOnStation() {
 }
 
 function SitelineShell() {
-  const { prefer2d, reducedMotion, phase, bootDone, finishBoot, returnLobby, printOpen } = useSite();
+  const { prefer2d, wideSheet, reducedMotion, phase, bootDone, finishBoot, returnLobby, printOpen } =
+    useSite();
   const [webgl] = useState(() => isWebGLAvailable());
 
   const usePlan = !webgl || prefer2d;
+  /* The keynote column is part of the sheet's geometry, not of its content.
+     Gating it on the phase was measured sliding the drawing 176 px sideways
+     about a second after the lobby settled — the column appeared, the field
+     narrowed, and the camera re-composed against it. Correct, and visibly a
+     jump. The column is reserved whenever the sheet is wide; what comes and
+     goes is what is printed in it. */
+  const keynotes = !usePlan && wideSheet;
 
   useEffect(() => {
     // Plan mode skips the WebGL boot scene; reduced-motion starts with
@@ -239,7 +247,7 @@ function SitelineShell() {
        the sheet does not apply — `PlanFallback` is already a sheet of its own —
        so `.site-block` collapses to `display: contents` and the chrome keeps
        the free-floating positions it has always had. */
-    <div className="site-app" data-sheet={usePlan ? 'plan' : 'drawn'}>
+    <div className="site-app" data-sheet={usePlan ? 'plan' : 'drawn'} data-keynotes={keynotes ? 'on' : 'off'}>
       <a className="site-skip" href="#site-main">
         Skip to content
       </a>
@@ -260,22 +268,51 @@ function SitelineShell() {
               any scroll position in any project — see `WorkIndex`. */}
           {!usePlan && <WorkIndex variant="tabs" />}
         </div>
-        {/* Work before wayfinding (REVISION D). The gauge used to sit directly
+        {/* Work before wayfinding (REVISION C · the hiring pass). The gauge sat directly
             under the stamp, which put "L2 · Laboratories" where a recruiter's
             vertical scan expects the work itself. An index of sheets belongs at
             the bottom of a title block anyway, which is where it now sits. */}
         <main id="site-main" className="site-main">
-          <WorkIndex />
+          {/* A folded sheet has no third column, so the index comes inside the
+              title block rather than beside the drawing. One instance either
+              way — see `wideSheet` in `SiteContext`. */}
+          {!usePlan && !wideSheet && <WorkIndex variant="index" />}
           <LobbyPanel />
-          <SpecPanel />
-          <TimelinePanel />
-          <CorePanel />
-          <ServerPanel />
-          <ArchivePanel />
-          <RoofPanel />
+          {/* The reading panels belong to the drawn sheet. `PlanFallback` is a
+              whole sheet of its own and renders the same rooms itself, and
+              `.site-main` sits at z-index 4 against the plan's 1 — so opening a
+              room in plan mode stacked the spec panel *on top of* the plan
+              sheet that had just described it. `LobbyPanel` already gates
+              itself; these six never did.
+              Gated here rather than in each panel because the honest condition
+              is `usePlan` (`!webgl || prefer2d`), and only this component knows
+              whether WebGL exists — `prefer2d` alone would miss a desktop with
+              no WebGL, which is the case that needs the fallback most. */}
+          {!usePlan && (
+            <>
+              <SpecPanel />
+              <TimelinePanel />
+              <CorePanel />
+              <ServerPanel />
+              <ArchivePanel />
+              <RoofPanel />
+            </>
+          )}
         </main>
         {!usePlan && <FloorRail />}
       </div>
+
+      {/* The keynote column. Beside the drawing rather than under the title
+          block, because that is where a sheet puts its index and because the
+          field was measured 77-85% empty while the title-block column
+          overflowed by up to 482 px. The camera composes against `.site-field`
+          (see `camera/OrthoRig`), so taking a column off the field's left edge
+          re-centres the drawing with no camera work at all. */}
+      {keynotes && (
+        <aside className="site-keynotes">
+          <WorkIndex variant="index" />
+        </aside>
+      )}
 
       {!usePlan && (
         <Suspense fallback={null}>

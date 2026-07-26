@@ -9,7 +9,8 @@ import { useSite } from '../building/SiteContext';
  * (no phase gate — the boot must not be identity-dead). Unlike BootLabels this
  * is real content, never aria-hidden, and sits first in reading order.
  *
- * REVISION D promotes it from a caption to the stamp it always claimed to be.
+ * REVISION C's hiring pass promotes it from a caption to the stamp it always
+ * claimed to be.
  * Eye-tracking on the first six seconds of a scan puts eighty per cent of the
  * fixations on six items, and three of them are ours: the name, the current
  * role, and the education. All three were here — set at 0.62 rem in muted

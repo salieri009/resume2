@@ -20,7 +20,7 @@ export function BootLabels() {
       <span>SITE 009</span>
       <span>SALIERI</span>
       <span>ORTHOGRAPHIC MODE</span>
-      <span>REVISION B</span>
+      <span>REVISION C</span>
     </div>
   );
 }

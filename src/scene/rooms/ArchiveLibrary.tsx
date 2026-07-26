@@ -15,8 +15,15 @@ import { labelTexture, sealTexture, writingPatchTexture } from '../textures';
  * A plan chest of flat files — four sealed drawers that open a hand's width,
  * one at a time — and, one pan west, the smallest habitable room: a single
  * desk, a patch of light, and the door to 350+ essays.
+ *
+ * It takes no `focus`. There used to be one, declared in the type and read
+ * nowhere — a leftover from when archive and library were two camera stations.
+ * Under the stops model they are two stops of one floor looking at one scene
+ * (`scene/stops.ts`), so which of them you are reading is a fact about where
+ * the camera is standing, not about what is built. A prop that told the scene
+ * something the scene has no use for is exactly the drift this pass removes.
  */
-export function ArchiveLibrary({ reducedMotion }: { focus: 'archive' | 'library'; reducedMotion: boolean }) {
+export function ArchiveLibrary({ reducedMotion }: { reducedMotion: boolean }) {
   const pal = usePalette();
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);

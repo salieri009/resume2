@@ -100,8 +100,23 @@ export function TeardownController({
 }: ConstructionProps) {
   const done = useRef(false);
   const invalidate = useThree((s) => s.invalidate);
+  /* The same ref indirection the boot uses, and for the same reason stated
+     there: with the callbacks listed as dependencies, any one of them changing
+     identity kills the timeline and replays the demolition from the top. They
+     are all stable today — four `useState` setters and a `useCallback([])` —
+     so this is hardening rather than repair, but the boot is hardened and the
+     exit was not, and the exit is the longer sequence of the two. */
+  const cb = useRef({ onComplete, onExtrude, onInk, onFill, onBlueprint });
+  cb.current = { onComplete, onExtrude, onInk, onFill, onBlueprint };
 
   useEffect(() => {
+    const { onComplete, onExtrude, onInk, onFill, onBlueprint } = {
+      onComplete: (...a: Parameters<typeof cb.current.onComplete>) => cb.current.onComplete(...a),
+      onExtrude: (v: number) => cb.current.onExtrude(v),
+      onInk: (v: number) => cb.current.onInk(v),
+      onFill: (v: number) => cb.current.onFill?.(v),
+      onBlueprint: (v: number) => cb.current.onBlueprint?.(v),
+    };
     if (reducedMotion) {
       /* Reduced motion means "jump to the final pose", not "skip three of the
          five registers". This resolved fill and blueprint nowhere, so the shell
@@ -111,8 +126,8 @@ export function TeardownController({
          run could fire `onComplete` twice. */
       if (done.current) return;
       done.current = true;
-      onFill?.(0.06);
-      onBlueprint?.(1);
+      onFill(0.06);
+      onBlueprint(1);
       onExtrude(0);
       onInk(0);
       onComplete();
@@ -134,7 +149,7 @@ export function TeardownController({
       duration: 0.9,
       ease: EASE_SITE,
       onUpdate: () => {
-        onFill?.(state.fill);
+        onFill(state.fill);
         invalidate();
       },
     })
@@ -144,7 +159,7 @@ export function TeardownController({
         duration: 0.6,
         ease: EASE_SITE,
         onUpdate: () => {
-          onBlueprint?.(state.blueprint);
+          onBlueprint(state.blueprint);
           invalidate();
         },
       })
@@ -172,7 +187,9 @@ export function TeardownController({
     return () => {
       tl.kill();
     };
-  }, [reducedMotion, onComplete, onExtrude, onInk, onFill, onBlueprint, invalidate]);
+    // Callbacks via refs (above) so a churned identity cannot restart the
+    // demolition halfway through it.
+  }, [reducedMotion, invalidate]);
 
   return <>{children}</>;
 }
