@@ -149,6 +149,73 @@ export const EXCAVATION = { w: 11, d: 9 };
  */
 export const ROOF_FOG = { near: 11, far: 24 };
 
+/* ── The camera's two registers (REVISION C) ─────────────────────────────── */
+
+/**
+ * The one bearing. Every station in the building looks from 79° — the whole
+ * tower and every floor alike — so travel is never a turn.
+ *
+ * The number is not free. The sun is fixed by law at [8, 14, 6] (bible 06),
+ * whose ground azimuth is 36.9°; the pre-Revision-B stations sat at 45°, eight
+ * degrees off it, which put the tower's entire 12.6 m shadow behind its own
+ * silhouette. 79° clears the throw onto open paper and reads the south curtain
+ * near-frontally, so the mullion grid is a grid rather than a foreshortened
+ * veil.
+ */
+export const STATION_AZIMUTH = (79 * Math.PI) / 180;
+
+/**
+ * The floor register's camera offset, applied at every level's own height.
+ *
+ * This single vector is what makes travel between floors a pure vertical
+ * translation — the visitor rides the section instead of being re-placed
+ * beside it. Before Revision C each of eleven floor stations carried its own
+ * hand-composed pose, and "ascent is narrative, descent is candor" (bible 02)
+ * was a sentence the camera did not participate in.
+ *
+ *   D = 9.5 m out, θ = 22° up
+ *   x = D·cos 79° = 1.813   y = D·tan 22° = 3.838   z = D·sin 79° = 9.325
+ */
+const FLOOR_DIST = 9.5;
+const FLOOR_PITCH = (22 * Math.PI) / 180;
+export const FLOOR_OFFSET: [number, number, number] = [
+  FLOOR_DIST * Math.cos(STATION_AZIMUTH),
+  FLOOR_DIST * Math.tan(FLOOR_PITCH),
+  FLOOR_DIST * Math.sin(STATION_AZIMUTH),
+];
+
+/** How far above its plate a floor station aims — an exhibit's reading height. */
+export const FLOOR_EYE = 0.75;
+
+/**
+ * Metres of frame a floor station holds: the storey, plus enough to keep the
+ * plates above and below it in view. Losing them would be losing your place in
+ * the section, which is the one thing the whole rebuild exists to give.
+ */
+export function floorFit(id: FloorId): number {
+  /* The roof has no storey above it, so it has no clear height — `clearH`
+     returns 0 and the frame would collapse. Its "storey" is the crown: the
+     columns' 1.4 m overshoot, the ring beam on their heads, and the 2 m
+     identity plate standing between them. 5.8 m is the frame that puts the
+     plate at a third of the height with the massing in the lower third, which
+     is the composition `docs/concept/R-ROOF.md` fixes. */
+  if (id === 'R') return 5.8;
+  return clearH(id) + 1.2;
+}
+
+/**
+ * The section register — the two stations whose subject is the whole tower.
+ * `boot` is pulled back far enough that the move into `lobby` is a real dolly
+ * (1.27×), which is the proportion bible 05 specified as zoom 28 → 36.
+ */
+export const SECTION = {
+  boot: { lift: 16.45, dist: 25.5, fit: 38 },
+  lobby: { lift: 5.2, dist: 21.2, fit: 30 },
+} as const;
+
+/** What a section station looks at — the mass's vertical centre. */
+export const TOWER_MID = (TOWER_MIN + TOWER_MAX) / 2;
+
 /**
  * Where each level's exhibits stand, in floor-local coordinates.
  * Until Revision B the labs shared one volume and were stacked along Z to keep

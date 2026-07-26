@@ -45,6 +45,20 @@ export const LAB_ANCHORS: Partial<Record<RoomId, RoomAnchor>> = {
   gundam: { level: 'L3', offset: [-2.6, 0, -1.0], note: [0.9, 1.3, 0.8] },
   farm: { level: 'L3', offset: [-0.4, 0, -1.0], note: [1.2, 1.5, 1.0] },
   ephemeral: { level: 'L3', offset: [2.2, 0, -1.0], note: [1.3, 1.4, 1.1] },
+
+  /* The rooms that are not laboratories still stand somewhere on their plate,
+     and Revision C needs to know where: a floor's exhibits are the stops the
+     camera slides between (`scene/stops.ts`). These coordinates were previously
+     buried in `OrthoRig`'s hand-composed station literals, which is why the
+     archive and the library — two stops on one floor — had to be written as two
+     separate poses to differ at all. Stated here, they differ because they
+     stand in different places, which is the only reason they ever should. */
+  archive: { level: 'L4', offset: [0.4, 0, -0.6], note: [1.1, 1.1, 0.9] },
+  library: { level: 'L4', offset: [-1.7, 0, 0.7], note: [1.1, 1.0, 0.9] },
+  core: { level: 'B1', offset: [0, 0, -0.5], note: [1.2, 1.4, 1.0] },
+  server: { level: 'B2', offset: [-0.2, 0, -1.2], note: [1.2, 1.2, 1.0] },
+  roof: { level: 'R', offset: [0, 0, 0], note: [1.0, 1.6, 0.8] },
+  lobby: { level: 'L0', offset: [0, 0, 0], note: [1.2, 1.4, 1.0] },
 };
 
 /** World position of an exhibit — the level's floor plus its local offset. */
