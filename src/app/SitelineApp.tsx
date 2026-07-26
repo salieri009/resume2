@@ -187,13 +187,40 @@ function SitelineShell() {
   }, [phase, printOpen, returnLobby]);
 
   return (
-    <div className="site-app">
+    /* `data-sheet` is the whole switch between the two layouts. In `drawn` the
+       viewport is one drawing sheet: a field on the left holding the model, a
+       title-block column on the right holding every piece of chrome. In `plan`
+       the sheet does not apply — `PlanFallback` is already a sheet of its own —
+       so `.site-block` collapses to `display: contents` and the chrome keeps
+       the free-floating positions it has always had. */
+    <div className="site-app" data-sheet={usePlan ? 'plan' : 'drawn'}>
       <a className="site-skip" href="#site-main">
         Skip to content
       </a>
 
-      {/* Identity before the scene in reading order — recruiter's who/how-to-reach. */}
-      {!usePlan && <TitleBlock />}
+      <StationAnnouncer />
+
+      {/* The title block. Identity, controls, gauge and panel used to be four
+          overlays floating at four corners of the model; on a drawing they are
+          one column at the sheet's edge, and the camera composes against what
+          is left (see `.site-field` and `camera/OrthoRig`). Kept ahead of the
+          scene in reading order — the recruiter's who / how-to-reach first. */}
+      <div className="site-block">
+        <div className="site-block-stamp">
+          <SiteChrome />
+          {!usePlan && <TitleBlock />}
+        </div>
+        {!usePlan && <FloorRail />}
+        <main id="site-main" className="site-main">
+          <LobbyPanel />
+          <SpecPanel />
+          <TimelinePanel />
+          <CorePanel />
+          <ServerPanel />
+          <ArchivePanel />
+          <RoofPanel />
+        </main>
+      </div>
 
       {!usePlan && (
         <Suspense fallback={null}>
@@ -204,19 +231,7 @@ function SitelineShell() {
         <PlanFallback reason={!webgl ? 'webgl' : reducedMotion ? 'reduced' : 'mobile'} />
       )}
 
-      <StationAnnouncer />
       <BootLabels />
-      <SiteChrome />
-      {!usePlan && <FloorRail />}
-      <main id="site-main" className="site-main">
-        <LobbyPanel />
-        <SpecPanel />
-        <TimelinePanel />
-        <CorePanel />
-        <ServerPanel />
-        <ArchivePanel />
-        <RoofPanel />
-      </main>
       <PrintDrawer />
     </div>
   );

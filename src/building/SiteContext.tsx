@@ -349,6 +349,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       printOpen,
       bootDone,
       subStop,
+      goToStop,
       setLang,
       setTheme,
       finishBoot,

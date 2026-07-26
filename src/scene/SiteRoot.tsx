@@ -1,11 +1,12 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { floorOfRoom, tagOf, type RoomId } from '../building/program';
 import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
 import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
 import { ROOF_FOG } from './datum';
+import { FieldProvider, isMeasured, WHOLE_CANVAS, type FieldRect } from './field';
 import { readingFactor, ReadingProvider, ScaleProvider } from './legibility';
 import { BootController, BuildingMass, SiteLights, TeardownController } from './BuildingMass';
 import { getScenePalette, PaletteProvider } from './palette';
@@ -184,7 +185,37 @@ export function SiteRoot({ webgl }: SiteRootProps) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const scale = useMemo(() => stationScale(preset, viewportH), [preset, viewportH]);
+  /**
+   * The drawing field, measured. `ResizeObserver` rather than a resize
+   * listener, because the field moves whenever the sheet's own layout does —
+   * a folded column below 1100 px, a scrollbar appearing — and none of that is
+   * a window resize.
+   */
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const [field, setField] = useState<FieldRect>(WHOLE_CANVAS);
+  useEffect(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    const measure = () => {
+      const host = el.parentElement;
+      if (!host) return;
+      const r = el.getBoundingClientRect();
+      const h = host.getBoundingClientRect();
+      setField({ x: r.x - h.x, y: r.y - h.y, w: r.width, h: r.height, fullW: h.width, fullH: h.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, []);
+
+  /* The register is a property of the *drawing*, so it scales with the field's
+     height, not the window's. */
+  const scale = useMemo(
+    () => stationScale(preset, isMeasured(field) ? field.h : viewportH),
+    [preset, field, viewportH],
+  );
   const reading = useMemo(() => readingFactor(scale), [scale]);
   const clear = pal.paper;
   const enteredRoom = phase === 'room' ? room : null;
@@ -203,6 +234,11 @@ export function SiteRoot({ webgl }: SiteRootProps) {
 
   return (
     <div className="site-canvas">
+      {/* The drawing field — an empty marker the stylesheet positions and the
+          camera composes against. The canvas stays full-bleed; what changes is
+          that the rig finally knows the rail and the title-block column are
+          there. See `scene/field.ts`. */}
+      <div ref={fieldRef} className="site-field" aria-hidden="true" />
       {/* The model is the site's best idea and it is also, to a screen reader,
           an unlabelled rectangle. Every destination it offers is reachable from
           the floor rail, which is a real list of real buttons — so the honest
@@ -254,6 +290,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
           <PaletteProvider value={pal}>
            <ReadingProvider value={reading}>
            <ScaleProvider value={scale}>
+           <FieldProvider value={field}>
             <SceneProbe />
             {/* Every geometry change the resting scene can make: the phase swap
                 (boot / lobby / undraw), entering a room (which thins levels out
@@ -287,6 +324,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
                 onSubStop={setSubStop}
               />
             )}
+           </FieldProvider>
            </ScaleProvider>
            </ReadingProvider>
           </PaletteProvider>

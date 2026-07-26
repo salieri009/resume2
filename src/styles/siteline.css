@@ -51,6 +51,14 @@ html[data-experience='siteline'] #root {
 }
 
 .site-app {
+  /* Sheet geometry — one set of numbers, read by the trim line, the drawing
+     field, the title-block column and (through `.site-field`) the camera. */
+  --sheet-pad: clamp(0.75rem, 1.5vw, 1.5rem);
+  --block-w: clamp(20rem, 26vw, 26rem);
+  /* Which edge the title block eats. Side by side up to 1100 px, stacked
+     below it — the fold swaps which of these two is the column's. */
+  --field-right: calc(var(--block-w) + var(--sheet-pad) * 2);
+  --field-bottom: var(--sheet-pad);
   position: relative;
   width: 100vw;
   height: 100vh;
@@ -219,6 +227,168 @@ html[data-experience='siteline'] #root {
   cursor: crosshair;
   /* Resize repaint gaps show the sheet, never a black buffer */
   background: var(--paper);
+}
+
+/* ── The sheet ──────────────────────────────────────────────────────────────
+   Until Revision C the viewport was a model with four overlays floating over
+   it: rail hard left, chrome top right, title block top left, panel bottom
+   right. That costs 640 px of width at every viewport and, worse, the camera
+   knew nothing about it — `fitHeight` divided the *window's* height, so the
+   building was centred in the window and therefore sat under whichever plate
+   happened to be widest. At 768 px the model's share of the width was 128 px.
+
+   A drawing does not work that way. It has a trim line, a field, and a title
+   block along one edge, and everything that is not the drawing lives in the
+   title block. So: `.site-field` is an empty marker the camera measures and
+   composes against (see `scene/field.ts`), and `.site-block` is the column
+   every plate now flows into. Below 1100 px the sheet folds — field on top,
+   title block along the bottom — which is what a real sheet does when the
+   paper is narrow, and is the first thing ever defined for 768–1100 px.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The trim line. Under the column and the plates, over the model. */
+.site-app[data-sheet='drawn']::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--sheet-pad) / 2);
+  z-index: 3;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.site-field {
+  position: absolute;
+  top: var(--sheet-pad);
+  left: var(--sheet-pad);
+  right: var(--field-right);
+  bottom: var(--field-bottom);
+  pointer-events: none;
+}
+
+/* In plan mode there is no sheet — the fallback is one — so the wrapper leaves
+   no box behind and the chrome keeps the positions it has always had. */
+.site-block,
+.site-block-stamp {
+  display: contents;
+}
+
+.site-app[data-sheet='drawn'] .site-block {
+  position: absolute;
+  top: var(--sheet-pad);
+  right: var(--sheet-pad);
+  bottom: var(--sheet-pad);
+  width: var(--block-w);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* Nothing leaves the sheet. Each cell below scrolls inside its own share. */
+  overflow: hidden;
+  pointer-events: none;
+}
+.site-app[data-sheet='drawn'] .site-block > * {
+  pointer-events: auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The plates stop placing themselves; the column places them. */
+.site-app[data-sheet='drawn'] .site-chrome,
+.site-app[data-sheet='drawn'] .site-titleblock,
+.site-app[data-sheet='drawn'] .site-rail,
+.site-app[data-sheet='drawn'] .site-main,
+.site-app[data-sheet='drawn'] .site-lobby,
+.site-app[data-sheet='drawn'] .site-spec {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  z-index: auto;
+}
+.site-app[data-sheet='drawn'] .site-chrome {
+  justify-content: flex-end;
+}
+.site-app[data-sheet='drawn'] .site-rail {
+  /* The rail's padding was clearance for the corner stamps it used to sit
+     under. In the column nothing is above it but the title block. */
+  padding: 0;
+  /* The gauge is the index of the whole section — it gets its full height and
+     the plate below it takes what is left. It was the other way round for one
+     round and the section lost its two basement levels off the bottom. */
+  flex: 0 0 auto;
+  overflow: auto;
+}
+.site-app[data-sheet='drawn'] .site-main {
+  flex: 1 1 auto;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.site-app[data-sheet='drawn'] .site-lobby,
+.site-app[data-sheet='drawn'] .site-spec {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+/* The leader note stays over the drawing, so it sits inside the field rather
+   than the window — the one plate that is deliberately not in the column. */
+.site-app[data-sheet='drawn'] .site-anno {
+  left: var(--sheet-pad);
+  right: var(--field-right);
+  bottom: calc(var(--field-bottom) + 0.75rem);
+  width: fit-content;
+  max-width: min(28rem, 100%);
+  margin-inline: auto;
+  transform: none;
+}
+
+/* The fold. Two columns of paper become two rows of it. */
+@media (max-width: 1100px) {
+  .site-app {
+    /* A folded sheet gives the title block a deeper strip than a side column
+       needs to be wide — it has to hold the same four cells in a third of the
+       height, and a gauge squeezed under 15rem loses the basement. */
+    --block-h: clamp(15rem, 32vh, 19rem);
+    --field-right: var(--sheet-pad);
+    --field-bottom: calc(var(--block-h) + var(--sheet-pad) * 2);
+  }
+  .site-app[data-sheet='drawn'] .site-block {
+    top: auto;
+    left: var(--sheet-pad);
+    right: var(--sheet-pad);
+    width: auto;
+    height: var(--block-h);
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+  /* Identity and controls share one cell, the way they share one corner of a
+     real title block. */
+  .site-app[data-sheet='drawn'] .site-block-stamp {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 0 0 13rem;
+    overflow: auto;
+  }
+  .site-app[data-sheet='drawn'] .site-block-stamp > * {
+    pointer-events: auto;
+    flex: 0 0 auto;
+  }
+  /* Ranged right against the sheet's edge in the column; against its own cell
+     in the fold, where there is no edge to sit on. */
+  .site-app[data-sheet='drawn'] .site-chrome {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .site-app[data-sheet='drawn'] .site-rail {
+    flex: 0 0 11rem;
+  }
+  .site-app[data-sheet='drawn'] .site-main {
+    flex: 1 1 auto;
+  }
 }
 
 .site-anno {
@@ -1471,6 +1641,13 @@ html[data-experience='siteline'] #root {
 }
 
 @media print {
+  /* The allowlist is the whole mechanism, so anything new on the sheet has to
+     be added here or it prints over the résumé. `.site-block` covers the rail,
+     the chrome, the title block and the panels in one, but they stay listed:
+     in plan mode the wrapper leaves no box and hides nothing. */
+  .site-block,
+  .site-field,
+  .site-end,
   .site-canvas,
   .site-rail,
   .site-chrome,
@@ -1482,6 +1659,10 @@ html[data-experience='siteline'] #root {
   .site-anno,
   .site-print-drawer-bar,
   .site-skip {
+    display: none !important;
+  }
+  /* The trim line is the screen sheet's edge, not the paper's. */
+  .site-app[data-sheet='drawn']::after {
     display: none !important;
   }
   .site-app,

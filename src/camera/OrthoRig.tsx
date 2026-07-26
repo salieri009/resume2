@@ -1,7 +1,7 @@
 import { OrthographicCamera } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { floorOfRoom, type FloorId, type RoomId } from '../building/program';
 import {
@@ -14,6 +14,7 @@ import {
   STATION_AZIMUTH,
   TOWER_MID,
 } from '../scene/datum';
+import { isMeasured, useField } from '../scene/field';
 import { DUR, EASE_SITE } from '../scene/motion';
 import { stopIndexOf, stopsOf } from '../scene/stops';
 
@@ -236,12 +237,66 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
   const prevPreset = useRef<ViewPreset>('boot');
   /* Selectors, not the whole store — the rig used to re-render on every R3F
      state change. */
+  const viewportW = useThree((s) => s.size.width);
   const viewportH = useThree((s) => s.size.height);
   const invalidate = useThree((s) => s.invalidate);
+  const field = useField();
+  /**
+   * Compose against the drawing field, not the canvas.
+   *
+   * The canvas is full-bleed and the sheet's title-block column sits over part
+   * of it, so the middle of the canvas is not the middle of the drawing. Until
+   * now nothing told the camera that: `fitHeight` divided the window's height
+   * and the building was centred in the window, which put it under the column
+   * by however wide the column happened to be.
+   *
+   * The fix is an asymmetric frustum rather than `setViewOffset` — that API
+   * tiles a sub-rectangle across the whole canvas, which is the opposite of
+   * what a full-bleed canvas with a masked corner wants. Shifting the frustum's
+   * bounds by the offset between the two centres puts the station's gaze at the
+   * centre of the *field*, and scaling by the field's height makes `fitHeight`
+   * mean metres of the drawing.
+   *
+   * The one trap is that `left`/`right`/`top`/`bottom` are not in one unit here.
+   * `OrthographicCamera.updateProjectionMatrix` divides the *extent* by `zoom`
+   * and leaves the *centre* alone:
+   *
+   *     dx = (right - left) / (2 * zoom);   cx = (right + left) / 2
+   *
+   * so with drei's pixel-sized frustum the half-width is pixels-over-zoom —
+   * metres — while an offset added to both bounds is read as metres directly.
+   * Shifting by the raw pixel offset therefore moved the drawing by that many
+   * *metres*: measured at the lobby (zoom 21.6 px/m) a −198 px column offset
+   * threw the tower 4268 px off the sheet. The offset is converted first, which
+   * is also why this runs after `zoom` is assigned at every call site.
+   */
+  const applyFrustum = useCallback(
+    (cam: THREE.OrthographicCamera) => {
+      const w = viewportW;
+      const h = viewportH;
+      if (!isMeasured(field) || w < 2 || h < 2 || cam.zoom < 1e-6) return;
+      /* Pixels from the canvas's centre to the field's, then metres. */
+      const ox = (field.x + field.w / 2 - w / 2) / cam.zoom;
+      const oy = (field.y + field.h / 2 - h / 2) / cam.zoom;
+      cam.left = -w / 2 - ox;
+      cam.right = w / 2 - ox;
+      /* DOM y runs down and the frustum's runs up, hence the sign. */
+      cam.top = h / 2 + oy;
+      cam.bottom = -h / 2 + oy;
+    },
+    [field, viewportW, viewportH],
+  );
+  /* Read through a ref inside the tween for the same reason `heightRef` is:
+     the field moving is not a reason to restart a station move, and the tween
+     picking up the new rectangle on its next frame is the whole point. */
+  const frustumRef = useRef(applyFrustum);
+  frustumRef.current = applyFrustum;
+  /** Metres of drawing the frame holds — the field's height, once measured. */
+  const frameH = isMeasured(field) ? field.h : viewportH;
   /* The tween reads the height at the moment it starts; resizing must not be a
      reason to restart a station move (see the resize effect below). */
-  const heightRef = useRef(viewportH);
-  heightRef.current = viewportH;
+  const heightRef = useRef(frameH);
+  heightRef.current = frameH;
   const tweening = useRef(false);
 
   useEffect(() => {
@@ -267,6 +322,7 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       cam.zoom = target.zoom;
       look.current.set(...target.lookAt);
       cam.lookAt(look.current);
+      frustumRef.current(cam);
       cam.updateProjectionMatrix();
       invalidate();
       return;
@@ -309,6 +365,7 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
         cam.zoom = heightRef.current / w;
         look.current.copy(lookAt);
         cam.lookAt(look.current);
+        frustumRef.current(cam);
         cam.updateProjectionMatrix();
         invalidate();
       },
@@ -325,19 +382,24 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
   }, [preset, reducedMotion, invalidate, subStop]);
 
   /**
-   * Resize keeps the composition, not the pixel scale. `fitHeight` is metres of
-   * world, so a shorter window means a larger zoom for the same drawing; that
-   * is a direct assignment, never a move. Skipped mid-travel — the tween is
-   * already driving zoom, and the frame it lands on will be recomposed by the
-   * next resize anyway.
+   * The field changing keeps the composition, not the pixel scale. `fitHeight`
+   * is metres of drawing, so a shorter field means a larger zoom for the same
+   * drawing; that is a direct assignment, never a move. It fires on a window
+   * resize and equally on the sheet folding its column below 1100 px — the
+   * camera does not need to know which, only where the drawing is now.
+   *
+   * Skipped mid-travel: the tween is already driving zoom, and it reads the
+   * field through a ref so it lands on the current one.
    */
   useEffect(() => {
     const cam = camRef.current;
     if (!cam || tweening.current) return;
-    cam.zoom = viewportH / stationFor(preset, subStop).fitHeight;
+    /* Zoom first — `applyFrustum` converts pixels to metres through it. */
+    cam.zoom = frameH / stationFor(preset, subStop).fitHeight;
+    applyFrustum(cam);
     cam.updateProjectionMatrix();
     invalidate();
-  }, [viewportH, preset, subStop, invalidate]);
+  }, [frameH, applyFrustum, preset, subStop, invalidate]);
 
   useFrame(() => {
     const cam = camRef.current;

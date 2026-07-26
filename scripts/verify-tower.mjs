@@ -310,6 +310,83 @@ if (!fails.length) {
   ok(`all ${STATIONS.length} stations render inside the far plane`);
 }
 
+/**
+ * ── The sheet: does the camera compose against the drawing field? ───────────
+ *
+ * The station tables can be perfect and the drawing still land under the
+ * title-block column, because the canvas is full-bleed and the column sits on
+ * top of it. Revision C makes the rig shift its frustum by the offset between
+ * the canvas's centre and the field's, so the invariant to check is simply:
+ * the camera's gaze lands on the centre of `.site-field`, at every station and
+ * every width, folded or not.
+ *
+ * Measured through the gaze rather than the tower's bounding box because a
+ * floor station is *supposed* to overflow the field — one storey fills it. And
+ * measured rather than reasoned: three's ortho projection divides the frustum's
+ * extent by `zoom` but not its centre, so the first version of the shift was
+ * out by a factor of the zoom (4268 px at the lobby) with no error anywhere.
+ */
+function sheetSource() {
+  const { THREE, camera } = window.__site;
+  const el = document.querySelector('.site-field');
+  const host = document.querySelector('.site-canvas');
+  if (!el || !host) return { error: 'no drawing field in the document' };
+  const fr = el.getBoundingClientRect();
+  const hr = host.getBoundingClientRect();
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  /* Under a parallel projection every point on the view axis lands on the
+     frustum's centre, so any distance along it will do. */
+  const g = camera.position.clone().addScaledVector(fwd, 10).project(camera);
+  return {
+    field: { x: fr.x - hr.x, y: fr.y - hr.y, w: fr.width, h: fr.height },
+    canvas: { w: hr.width, h: hr.height },
+    gaze: { x: ((g.x + 1) / 2) * hr.width, y: ((1 - g.y) / 2) * hr.height },
+  };
+}
+
+/** Widths the sheet must survive — two side-by-side, two folded. */
+const SHEET_WIDTHS = [1440, 1280, 1100, 900];
+const SHEET_STATIONS = [
+  ['lobby', '#/L0'],
+  ['crowd', '#/L2/crowd'],
+  ['roof', '#/R/roof'],
+];
+for (const w of SHEET_WIDTHS) {
+  await page.setViewportSize({ width: w, height: 900 });
+  for (const [name, hash] of SHEET_STATIONS) {
+    await settle(hash);
+    const s = await page.evaluate(sheetSource);
+    if (s.error) {
+      bad(`${name} @${w}px — ${s.error}`);
+      continue;
+    }
+    const dx = s.gaze.x - (s.field.x + s.field.w / 2);
+    const dy = s.gaze.y - (s.field.y + s.field.h / 2);
+    if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+      bad(`${name} @${w}px — gaze off the field's centre by ${dx.toFixed(1)},${dy.toFixed(1)} px`);
+    }
+    /* The fold. Below 1100 px the column goes under the drawing, so the field
+       reaches the right edge and stops short of the bottom; above it, the
+       reverse. Either way the field must be a real rectangle, not a sliver. */
+    const folded = w <= 1100;
+    const rightGap = s.canvas.w - (s.field.x + s.field.w);
+    const bottomGap = s.canvas.h - (s.field.y + s.field.h);
+    if (folded && !(rightGap < 40 && bottomGap > 200)) {
+      bad(`${name} @${w}px — sheet did not fold (right gap ${rightGap.toFixed(0)}, bottom ${bottomGap.toFixed(0)})`);
+    }
+    if (!folded && !(rightGap > 280 && bottomGap < 40)) {
+      bad(`${name} @${w}px — sheet folded when it should not have (right gap ${rightGap.toFixed(0)}, bottom ${bottomGap.toFixed(0)})`);
+    }
+    if (s.field.w < 400 || s.field.h < 300) {
+      bad(`${name} @${w}px — field collapsed to ${s.field.w.toFixed(0)}x${s.field.h.toFixed(0)}`);
+    }
+  }
+}
+if (!fails.length) {
+  ok(`the drawing lands on the field's centre at ${SHEET_WIDTHS.join('/')} px, folded and not`);
+}
+
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {
