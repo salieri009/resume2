@@ -1,5 +1,4 @@
 import { STRINGS } from '../data/strings';
-import { PROFILE } from '../data/profile';
 import { useSite } from '../building/SiteContext';
 import { parseHash } from '../building/program';
 
@@ -24,7 +23,9 @@ export function LobbyPanel() {
 
   return (
     <div className="site-lobby" data-plate="lobby-thesis">
-      <p className="site-lobby-kicker">SITE 009 · {PROFILE.alias} · REVISION B</p>
+      {/* The kicker said SITE 009 · SALIERI · REVISION B, which the rail's
+          brand card says 150 px below it and the boot stamp said 600 px above
+          it — the same four facts, three times, on one screen. */}
       <h2 className="site-lobby-title">The Architecture of Software</h2>
       <p className="site-lobby-sub">Software is not written. It is constructed.</p>
       {/* Degree, record, and the two calls to action have moved (REVISION D).

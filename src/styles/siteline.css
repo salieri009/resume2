@@ -433,11 +433,12 @@ html[data-experience='siteline'] #root {
   }
   .site-app[data-sheet='drawn'] .site-rail-key {
     flex: 1 1 auto;
-  }
-  .site-app[data-sheet='drawn'] .site-rail-gauge {
-    height: auto;
-    flex: 1 1 auto;
     min-height: 0;
+    overflow-y: auto;
+  }
+  /* Same 26rem floor as the column — a folded sheet is not a reason for the
+     crown row to stop being a target, so the cell scrolls instead. */
+  .site-app[data-sheet='drawn'] .site-rail-gauge {
     font-size: 0.6rem;
   }
   .site-app[data-sheet='drawn'] .site-main {
@@ -584,6 +585,12 @@ html[data-experience='siteline'] #root {
 }
 .site-titleblock-links a {
   pointer-events: auto;
+  /* 14 px tall as authored. These are a row of controls, not links inside a
+     sentence, so SC 2.5.8's inline exception is not really theirs to claim —
+     the padding takes them to 24 without changing the type. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   color: var(--graphite);
   text-decoration: none;
   border-bottom: 1px solid var(--line);
@@ -723,8 +730,13 @@ html[data-experience='siteline'] #root {
   list-style: none;
   margin: 0;
   padding: 0;
-  /* Tall enough that the crown's 1.4 m band still carries a line of type. */
-  height: clamp(17rem, 46vh, 26rem);
+  /* The crown is 1.4 m of 24.1 — 5.81% of the gauge — so the whole gauge has
+     to clear 413 px for that band to be a 24 px target. Measured at 900 px it
+     was 414 and passed; at 760 it fell to 20 px and at 680 to 18. Proportion
+     is the gauge's whole claim, so the floor goes under the gauge rather than
+     under the band, and the rail scrolls when the column is short. */
+  height: 26rem;
+  flex: 0 0 auto;
   /* A plate, like the title block and the brand card — the gauge is drawn on
      the sheet, not on the building. Half-transparent bands over the model made
      it a wash the columns showed through. */
@@ -829,21 +841,36 @@ html[data-experience='siteline'] #root {
   margin: 0;
   padding: 0;
 }
+/* The mark is 8 px; the target is 24. WCAG 2.2 SC 2.5.8 asks for 24 x 24 and
+   these shipped at 8 x 8 — while being the only control for choosing between
+   two exhibits on a floor. The square is drawn by a pseudo-element so the
+   padding can carry the hit area without the drawing getting heavier. */
 .site-rail-stops button {
   appearance: none;
+  position: relative;
   display: block;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
-  border: 1px solid var(--graphite-mute);
+  border: none;
   background: none;
   cursor: pointer;
+}
+.site-rail-stops button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--graphite-mute);
   transition: background 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
 }
-.site-rail-stops button:hover:not(:disabled) {
+.site-rail-stops button:hover:not(:disabled)::after {
   border-color: var(--signal);
 }
-.site-rail-stops button.is-stop-active {
+.site-rail-stops button.is-stop-active::after {
   border-color: var(--signal);
   background: var(--signal);
 }
@@ -990,6 +1017,11 @@ html[data-experience='siteline'] #root {
   border-top: 1px solid var(--line);
 }
 .site-lobby-more > summary {
+  /* 13 px tall as authored — WCAG 2.2 SC 2.5.8 wants 24. The padding carries
+     the target; the type stays the size it was. */
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 0.58rem;
@@ -1113,6 +1145,55 @@ html[data-experience='siteline'] #root {
   letter-spacing: 0.06em;
   line-height: 1.4;
   color: var(--graphite-mute);
+}
+
+/* The sheet strip — the index's second form, riding in the sticky stamp so
+   every project is one click from every other at any scroll position. */
+.site-sheets {
+  pointer-events: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
+  padding: 0.3rem 0.35rem;
+}
+.site-sheets ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.25rem;
+}
+.site-sheets li {
+  flex: 1 1 0;
+}
+.site-sheets button {
+  appearance: none;
+  width: 100%;
+  /* WCAG 2.5.8 wants 24 px; a sheet tab is a primary control, so it gets 28. */
+  min-height: 1.75rem;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  color: var(--graphite-mute);
+  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site),
+    border-color 0.2s var(--ease-site);
+}
+.site-sheets button:hover:not(.is-here) {
+  color: var(--graphite);
+  border-color: var(--signal);
+}
+.site-sheets button.is-here {
+  color: var(--paper);
+  background: var(--graphite);
+  border-color: var(--graphite);
+  cursor: default;
+}
+.site-sheets button:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: 1px;
 }
 
 /* Spec panel */
@@ -1464,6 +1545,13 @@ html[data-experience='siteline'] #root {
   gap: 0.5rem;
 }
 .site-spec-receipts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  /* "PRs" is three characters wide — 20 px, short of the 24 the criterion
+     asks for in both axes. */
+  min-width: 1.5rem;
+  justify-content: center;
   color: var(--signal);
   font-family: var(--font-mono);
   font-size: 0.68rem;

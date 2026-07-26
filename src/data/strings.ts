@@ -84,7 +84,7 @@ const SHARED = {
     closeDoc: 'Close',
     resumeDocLabel: 'Résumé — Jungwook Van',
     resumeDocPages: '2 pages · A4',
-    lobbyHint: 'SELECT A ROOM ON THE MODEL · OR USE THE FLOOR RAIL',
+    lobbyHint: 'PICK A SHEET · OR A ROOM ON THE MODEL',
   },
   ko: {
     navProjects: '프로젝트',
@@ -169,7 +169,7 @@ const SHARED = {
     closeDoc: '닫기',
     resumeDocLabel: '이력서 — 반정욱',
     resumeDocPages: '2매 · A4',
-    lobbyHint: '모형의 방을 선택하거나 · 왼쪽 층 레일을 이용',
+    lobbyHint: '도면 목록에서 고르거나 · 모형의 방을 선택',
   },
   ja: {
     navProjects: 'プロジェクト',
@@ -254,7 +254,7 @@ const SHARED = {
     closeDoc: '閉じる',
     resumeDocLabel: '履歴書・職務経歴書 — 潘政煜',
     resumeDocPages: '2枚 · A4',
-    lobbyHint: '模型の部屋を選択 · または左のフロアレール',
+    lobbyHint: '図面リストから選ぶ · または模型の部屋を選択',
   },
 } as const;
 

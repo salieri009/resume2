@@ -386,12 +386,21 @@ export function SiteRoot({ webgl }: SiteRootProps) {
       ) : null}
       {/* The rolled-up drawing — the last sheet of the set */}
       {phase === 'end' && ended && (
-        <div className="site-end" role="dialog" aria-label="End of set">
+        /* `aria-modal` and a Tab trap, both of which this was missing: it
+           claimed to be a dialog, covered the sheet at z-index 20, and let Tab
+           walk straight out to the skip link, the language buttons and the
+           whole title block behind it. The print drawer was given the same
+           treatment earlier; this one never was. Only one control here, so the
+           trap is simply "Tab goes nowhere else". */
+        <div className="site-end" role="dialog" aria-modal="true" aria-label="End of set">
           <p className="site-end-stamp">REVISION B · END OF SET</p>
           <button
             type="button"
             className="site-btn"
             autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') e.preventDefault();
+            }}
             onClick={() => {
               setEnded(false);
               reopen();

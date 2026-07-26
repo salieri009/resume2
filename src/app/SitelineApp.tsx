@@ -160,6 +160,51 @@ function PrintDrawer() {
   );
 }
 
+/**
+ * Move focus to the station you just arrived at.
+ *
+ * Measured: activating a work sheet or closing a spec panel left
+ * `document.activeElement === document.body`, because the control that was
+ * pressed unmounts with the plate it belonged to. `StationAnnouncer` still
+ * announces the arrival politely, so a screen-reader user is told where they
+ * are — but a keyboard user loses their place and re-tabs from the skip link.
+ * WCAG 2.4.3.
+ *
+ * Done centrally rather than in each of the seven panels: the panels differ in
+ * everything except that each opens with a heading, so the heading is the hook.
+ * Never on the first paint — moving focus on load is its own defect — only on
+ * an address the visitor navigated to.
+ */
+function FocusOnStation() {
+  const { phase, room, subStop } = useSite();
+  const settled = useRef(false);
+
+  useEffect(() => {
+    /* Not while the set is still being drawn. The gate cannot simply be "skip
+       the first run" either: a cold load runs boot → room, so the second run
+       *is* the arrival, and focusing there steals focus on page load and puts
+       a ring around the heading of a page nobody has touched yet. The first
+       settled station is arrival; everything after it is navigation. */
+    if (phase === 'boot') return;
+    if (!settled.current) {
+      settled.current = true;
+      return;
+    }
+    /* After the commit that swapped the plate, not during it. */
+    const id = requestAnimationFrame(() => {
+      const head = document.querySelector<HTMLElement>(
+        '.site-spec-title, .site-lobby-title, .site-work-head',
+      );
+      if (!head) return;
+      head.tabIndex = -1;
+      head.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phase, room, subStop]);
+
+  return null;
+}
+
 function SitelineShell() {
   const { prefer2d, reducedMotion, phase, bootDone, finishBoot, returnLobby, printOpen } = useSite();
   const [webgl] = useState(() => isWebGLAvailable());
@@ -200,6 +245,7 @@ function SitelineShell() {
       </a>
 
       <StationAnnouncer />
+      <FocusOnStation />
 
       {/* The title block. Identity, controls, gauge and panel used to be four
           overlays floating at four corners of the model; on a drawing they are
@@ -210,6 +256,9 @@ function SitelineShell() {
         <div className="site-block-stamp">
           <SiteChrome />
           {!usePlan && <TitleBlock />}
+          {/* Rides with the stamp so the other four sheets are reachable from
+              any scroll position in any project — see `WorkIndex`. */}
+          {!usePlan && <WorkIndex variant="tabs" />}
         </div>
         {/* Work before wayfinding (REVISION D). The gauge used to sit directly
             under the stamp, which put "L2 · Laboratories" where a recruiter's
