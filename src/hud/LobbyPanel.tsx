@@ -18,8 +18,10 @@ export function LobbyPanel() {
   /* Hard refresh / late boot callbacks must not leave this plate up in a room. */
   if (phase !== 'lobby' || room !== 'lobby' || floor !== 'L0') return null;
   /* Hash is authoritative during goTo races — never show thesis over #/L1/…. */
-  const hashRoom = parseHash(typeof window !== 'undefined' ? window.location.hash : '#/L0').room;
-  if (hashRoom !== 'lobby') return null;
+  const addr = parseHash(typeof window !== 'undefined' ? window.location.hash : '#/L0');
+  /* A hash that is not an address (the skip link's `#site-main`) says nothing
+     about where the visitor is, so it cannot be a reason to hide the plate. */
+  if (addr && addr.room !== 'lobby') return null;
 
   return (
     <div className="site-lobby" data-plate="lobby-thesis">

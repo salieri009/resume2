@@ -115,23 +115,47 @@ export function floorOfRoom(room: RoomId): FloorId {
   return 'L0';
 }
 
-export function parseHash(hash: string): { floor: FloorId; room: RoomId } {
+export interface SiteAddress {
+  floor: FloorId;
+  room: RoomId;
+  /** Which stop of the room's floor — a hall stage, deep-linkable. */
+  stop: number;
+}
+
+/**
+ * Read an address out of a hash, or `null` if the hash is not one of ours.
+ *
+ * The null case is load-bearing and used to be a silent redirect. The skip
+ * link is a real anchor (`href="#site-main"`), so activating it fired
+ * `hashchange`; this function answered `{L0, lobby}` for it, and the listener
+ * duly ejected the visitor from whatever room they were reading — an
+ * accessibility affordance wired as destructive navigation, which also left the
+ * address bar reading `#site-main` while the view showed the lobby. A hash we
+ * do not recognise is not an address, and the right answer to it is nothing.
+ */
+export function parseHash(hash: string): SiteAddress | null {
   const raw = hash.replace(/^#\/?/, '').trim();
-  if (!raw) return { floor: 'L0', room: 'lobby' };
-  const [a, b] = raw.split('/');
-  const floor = (FLOORS.find((f) => f.id === a)?.id ?? 'L0') as FloorId;
+  if (!raw) return { floor: 'L0', room: 'lobby', stop: 0 };
+  const [a, b, c] = raw.split('/');
+  const floor = FLOORS.find((f) => f.id === a)?.id;
+  if (!floor) return null;
+  const stop = c !== undefined && /^\d+$/.test(c) ? Number(c) : 0;
   if (b) {
     // The room wins over the floor segment, which is what heals old bookmarks:
     // Revision B moved farm/gundam/ephemeral from L2 to L3, and `#/L2/farm`
     // still resolves — to L3 — because the floor is derived, never trusted.
     const room = FLOORS.flatMap((f) => f.rooms).find((r) => r.id === b);
-    if (room) return { floor: floorOfRoom(room.id), room: room.id };
+    if (room) return { floor: floorOfRoom(room.id), room: room.id, stop };
+    return null;
   }
   const first = FLOORS.find((f) => f.id === floor)?.rooms[0];
-  return { floor, room: first?.id ?? 'lobby' };
+  return { floor, room: first?.id ?? 'lobby', stop };
 }
 
-export function toHash(floor: FloorId, room: RoomId): string {
-  if (room === 'lobby') return `#/${floor}`;
-  return `#/${floor}/${room}`;
+/** The address of the last state, which has a view but no floor of its own. */
+export const END_HASH = '#/end';
+
+export function toHash(floor: FloorId, room: RoomId, stop = 0): string {
+  const base = room === 'lobby' ? `#/${floor}` : `#/${floor}/${room}`;
+  return stop > 0 ? `${base}/${stop}` : base;
 }
