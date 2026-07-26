@@ -54,7 +54,7 @@ note(`after-boot: ${JSON.stringify(afterBoot)}`);
 await page.screenshot({ path: `${outDir}/01-l0-after-hard-reload.png`, fullPage: true });
 
 // 2) Click L1 floor button if present, else set hash
-const l1 = page.locator('.site-rail-floors button', { hasText: 'L1' }).first();
+const l1 = page.locator('.site-rail-level > button', { hasText: 'L1' }).first();
 const planL1 = page.locator('.site-plan-floor', { hasText: 'L1' }).first();
 if (await l1.count()) {
   await l1.click();

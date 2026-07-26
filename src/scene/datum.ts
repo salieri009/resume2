@@ -237,6 +237,38 @@ export function levelHeightFraction(id: FloorId): number {
   return (LEVEL[id].floorY - TOWER_MIN) / (TOWER_MAX - TOWER_MIN);
 }
 
+/**
+ * A level's share of the section, measured from the crown down — the numbers
+ * the floor rail draws itself with (REVISION C).
+ *
+ * Bible 03 already calls the rail "the building's section as an index", and it
+ * was eight rows of equal height, which is a drawing that lies about the one
+ * thing it claims to index. Proportional bands make the section's own facts
+ * visible without a word of copy: the double-height lobby is the deepest band
+ * on the gauge, the crown is a sliver, and the two basements fall below the
+ * grade line rather than merely being listed after it.
+ *
+ * A level owns the height from its own slab to the next one up; B2 starts at
+ * the foundation underside and the roof band is the crown's overshoot, so the
+ * eight bands tile the section exactly.
+ */
+export interface LevelBand {
+  /** 0 at the crown, 1 at the foundation — a CSS `top` fraction. */
+  top: number;
+  /** The level's share of the whole section. */
+  height: number;
+}
+export function levelBand(id: FloorId): LevelBand {
+  const i = LEVELS.findIndex((l) => l.id === id);
+  const span = TOWER_MAX - TOWER_MIN;
+  const under = i === 0 ? TOWER_MIN : LEVELS[i].floorY;
+  const over = i === LEVELS.length - 1 ? TOWER_MAX : LEVELS[i + 1].floorY;
+  return { top: (TOWER_MAX - over) / span, height: (over - under) / span };
+}
+
+/** Where the sheet's own line falls on the gauge — ±0.000, the grade. */
+export const GRADE_FRACTION = (TOWER_MAX - GRADE) / (TOWER_MAX - TOWER_MIN);
+
 /** How far above its plate a floor station aims — an exhibit's reading height. */
 export const FLOOR_EYE = 0.75;
 

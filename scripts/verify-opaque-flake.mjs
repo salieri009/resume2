@@ -8,7 +8,7 @@ const fails = [];
 for (let i = 0; i < 8; i++) {
   await page.goto(`${BASE}/#/L0`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
-  const l1 = page.locator('.site-rail-floors > li > button', { hasText: 'L1' }).first();
+  const l1 = page.locator('.site-rail-level > button', { hasText: 'L1' }).first();
   if (await l1.count()) await l1.click();
   else await page.goto(`${BASE}/#/L1/timeline`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(900);

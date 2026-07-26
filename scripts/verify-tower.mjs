@@ -387,6 +387,84 @@ if (!fails.length) {
   ok(`the drawing lands on the field's centre at ${SHEET_WIDTHS.join('/')} px, folded and not`);
 }
 
+/**
+ * ── The gauge: does the rail draw the section it indexes? ───────────────────
+ *
+ * Bible 03 calls the rail "the building's section as an index" and it was
+ * eight rows of equal height, so the double-height lobby indexed the same as
+ * the 1.4 m crown. Revision C gives every band its true share. The check is
+ * that the drawn proportions match `datum.ts` — the gauge and the 3D register
+ * now claim to be two renderings of one section, and this is what stops them
+ * drifting apart again.
+ */
+await page.setViewportSize({ width: 1440, height: 900 });
+await settle('#/L2/crowd');
+/* The rail does not exist during boot, and `settle` can return inside it — the
+   boot camera holds its pose until `finishBoot` releases it, so three still
+   samples are not proof the site has opened. Wait for the gauge itself. */
+await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+const gauge = await page.evaluate(() => {
+  const box = document.querySelector('.site-rail-gauge');
+  if (!box) return { error: 'no gauge' };
+  const br = box.getBoundingClientRect();
+  /* Against the padding box, not the border box: the gauge is a plate with a
+     2 px rule on top, and its absolutely-positioned bands are placed inside
+     that rule. Measuring from the border box reads every band 2 px low. */
+  const originY = br.top + box.clientTop;
+  const inner = box.clientHeight;
+  const bands = [...box.querySelectorAll('.site-rail-level')].map((li) => {
+    const r = li.getBoundingClientRect();
+    return {
+      id: li.querySelector('.site-rail-id')?.textContent?.trim(),
+      top: (r.top - originY) / inner,
+      height: r.height / inner,
+    };
+  });
+  const active = box.querySelector('.site-rail-level.is-active');
+  return {
+    bands,
+    ticks: active ? active.querySelectorAll('.site-rail-stops button').length : 0,
+    lit: active ? active.querySelectorAll('.site-rail-stops button.is-stop-active').length : 0,
+    height: br.height,
+  };
+});
+if (gauge.error) {
+  bad(`gauge — ${gauge.error}`);
+} else {
+  /* The section, from `src/scene/datum.ts`. Restated here on purpose: a
+     harness that imported the same table could not catch the table being
+     wrong, only the rail disagreeing with itself. */
+  const SECTION_Y = { B2: -6.5, B1: -3.4, L0: 0, L1: 4, L2: 7, L3: 10.1, L4: 13.2, R: 16.2 };
+  const TOP = 17.6;
+  const span = TOP - SECTION_Y.B2;
+  const order = ['R', 'L4', 'L3', 'L2', 'L1', 'L0', 'B1', 'B2'];
+  if (gauge.bands.length !== 8) {
+    bad(`gauge — ${gauge.bands.length} bands, expected 8`);
+  }
+  gauge.bands.forEach((b, i) => {
+    const id = order[i];
+    if (b.id !== id) {
+      bad(`gauge — band ${i} is ${b.id}, expected ${id} (section order)`);
+      return;
+    }
+    const over = id === 'R' ? TOP : SECTION_Y[order[i - 1] ?? 'R'];
+    const want = { top: (TOP - over) / span, height: (over - SECTION_Y[id]) / span };
+    /* One pixel of tolerance at the gauge's drawn height. */
+    const tol = 1 / gauge.height + 0.002;
+    if (Math.abs(b.top - want.top) > tol || Math.abs(b.height - want.height) > tol) {
+      bad(
+        `gauge — ${id} drawn at ${b.top.toFixed(3)}/${b.height.toFixed(3)}, section says ${want.top.toFixed(3)}/${want.height.toFixed(3)}`,
+      );
+    }
+  });
+  /* L2 holds two exhibits, so it owes two ticks and exactly one of them lit. */
+  if (gauge.ticks !== 2) bad(`gauge — L2 drew ${gauge.ticks} stop ticks, expected 2`);
+  if (gauge.lit !== 1) bad(`gauge — ${gauge.lit} ticks lit on L2, expected 1`);
+}
+if (!fails.length) {
+  ok('the gauge draws the section at its true proportions, with stop ticks');
+}
+
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {

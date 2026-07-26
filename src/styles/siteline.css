@@ -384,7 +384,23 @@ html[data-experience='siteline'] #root {
     flex-wrap: wrap;
   }
   .site-app[data-sheet='drawn'] .site-rail {
-    flex: 0 0 11rem;
+    flex: 0 0 13rem;
+    overflow: visible;
+  }
+  /* The brand card names the drawing, and in the fold the title block naming
+     the drawing is the cell immediately to its left. One of them has to go,
+     and the gauge needs the height more than the sheet needs it twice. */
+  .site-app[data-sheet='drawn'] .site-rail-brand {
+    display: none;
+  }
+  .site-app[data-sheet='drawn'] .site-rail-key {
+    flex: 1 1 auto;
+  }
+  .site-app[data-sheet='drawn'] .site-rail-gauge {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    font-size: 0.6rem;
   }
   .site-app[data-sheet='drawn'] .site-main {
     flex: 1 1 auto;
@@ -630,90 +646,165 @@ html[data-experience='siteline'] #root {
   letter-spacing: 0.12em;
   color: var(--graphite-mute);
 }
-.site-rail-floors {
+/* ── The section gauge ──────────────────────────────────────────────────────
+   Eight bands at their true proportions, crown at the top, foundation at the
+   bottom, drawn against a spine. Nothing here states a height: every band
+   reads `--top` and `--h` from `levelBand()`, so the gauge cannot drift out of
+   agreement with the building the way eight equal rows had.               */
+.site-rail-key {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.site-rail-gauge {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  /* Tall enough that the crown's 1.4 m band still carries a line of type. */
+  height: clamp(17rem, 46vh, 26rem);
+  /* A plate, like the title block and the brand card — the gauge is drawn on
+     the sheet, not on the building. Half-transparent bands over the model made
+     it a wash the columns showed through. */
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
 }
-.site-rail-floors > li > button {
+.site-rail-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--top) * 100%);
+  height: calc(var(--h) * 100%);
+}
+.site-rail-level > button {
   appearance: none;
   width: 100%;
+  height: 100%;
   display: flex;
   gap: 0.65rem;
-  align-items: baseline;
-  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  align-items: center;
+  background: none;
   border: none;
-  border-left: 1px solid var(--line);
-  padding: 0.35rem 0.5rem;
+  /* The slab. Each band's top edge is the plate it hangs from, which is why
+     the gauge reads as a section rather than as a list with rules in it. */
+  border-top: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  padding: 0 0.5rem;
   cursor: pointer;
   color: var(--graphite-mute);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.06em;
   text-align: left;
-  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
+  overflow: hidden;
+  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site),
+    border-left-color 0.2s var(--ease-site);
 }
-.site-rail-floors > li > button:hover:not(:disabled),
-.site-rail-floors > li > button:focus-visible:not(:disabled) {
+.site-rail-level > button:hover:not(:disabled),
+.site-rail-level > button:focus-visible:not(:disabled) {
   color: var(--graphite);
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
   border-left-color: var(--signal);
 }
-.site-rail-floors > li > button:focus-visible {
+.site-rail-level > button:focus-visible {
   outline: 1px solid var(--signal);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
-.site-rail-floors > li.is-active > button {
+.site-rail-level.is-active > button {
   border-left-color: var(--signal);
   color: var(--graphite);
-  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  background: color-mix(in srgb, var(--paper) 92%, var(--signal) 8%);
 }
-.site-rail-floors > li > button:disabled {
+.site-rail-level > button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+.site-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .site-rail-id {
   min-width: 1.5rem;
   color: var(--signal);
 }
-.site-rail-rooms {
-  list-style: none;
-  margin: 0.25rem 0 0.5rem 1.1rem;
-  padding: 0.15rem 0.35rem;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+
+/* Grade. The one line on the gauge that is not a floor — it is the sheet, and
+   the reason two of the eight bands hang beneath it. */
+.site-rail-gauge::after {
+  content: '';
+  position: absolute;
+  left: -0.4rem;
+  right: 0;
+  top: calc(var(--grade) * 100%);
+  border-top: 1px solid var(--graphite);
+  pointer-events: none;
 }
-.site-rail-rooms button {
-  appearance: none;
-  background: none;
-  border: none;
-  padding: 0.25rem 0.15rem;
+.site-rail-grade {
+  position: absolute;
+  right: 0.4rem;
+  top: calc(var(--grade) * 100%);
+  transform: translateY(-100%);
+  padding-bottom: 0.1rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
   color: var(--graphite-mute);
+  pointer-events: none;
+}
+
+/* Stop ticks — the exhibits on the floor you are standing on, in the order you
+   would walk past them, riding the band they belong to. */
+.site-rail-stops {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-rail-stops button {
+  appearance: none;
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  padding: 0;
+  border: 1px solid var(--graphite-mute);
+  background: none;
   cursor: pointer;
-  width: 100%;
-  text-align: left;
-  transition: color 0.2s var(--ease-site);
+  transition: background 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
 }
-.site-rail-rooms button:hover:not(:disabled),
-.site-rail-rooms button:focus-visible:not(:disabled) {
-  color: var(--graphite);
+.site-rail-stops button:hover:not(:disabled) {
+  border-color: var(--signal);
 }
-.site-rail-rooms button.is-room-active {
-  color: var(--signal);
+.site-rail-stops button.is-stop-active {
+  border-color: var(--signal);
+  background: var(--signal);
 }
-.site-rail-rooms button:disabled {
-  opacity: 0.4;
+.site-rail-stops button:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
 }
-.site-rail-rooms button:focus-visible {
+.site-rail-stops button:focus-visible {
   outline: 1px solid var(--signal);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+/* The note hangs off the bottom of the gauge, sharing its edge — one plate in
+   two parts, the way a drawing's key and its note are one thing. */
+.site-rail-stop-note {
+  margin: 0;
+  padding: 0.3rem 0.5rem 0.35rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: none;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: var(--graphite-mute);
 }
 
 /* Lobby thesis */

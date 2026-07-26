@@ -63,7 +63,7 @@ async function waitHud() {
 }
 
 async function clickFloor(id) {
-  const rail = page.locator('.site-rail-floors > li > button', { hasText: new RegExp(`^${id}$|^${id}\\b`) }).first();
+  const rail = page.locator('.site-rail-level > button', { hasText: new RegExp(`^${id}$|^${id}\\b`) }).first();
   const plan = page.locator('.site-plan-floor', { hasText: id }).first();
   if (await rail.count()) {
     await rail.click();
