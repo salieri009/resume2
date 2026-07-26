@@ -191,12 +191,51 @@ export const STATION_AZIMUTH = (79 * Math.PI) / 180;
  * unchanged, and so is the single-vector invariant.
  */
 const FLOOR_DIST = 2.2;
-const FLOOR_PITCH = (22 * Math.PI) / 180;
-export const FLOOR_OFFSET: [number, number, number] = [
-  FLOOR_DIST * Math.cos(STATION_AZIMUTH),
-  FLOOR_DIST * Math.tan(FLOOR_PITCH),
-  FLOOR_DIST * Math.sin(STATION_AZIMUTH),
-];
+
+/**
+ * The pitch each floor is read at, in degrees above its eye line.
+ *
+ * The horizontal part of the offset — bearing and distance — is identical for
+ * every floor, so the vertical axis and the single-vector invariant hold
+ * exactly: floor-to-floor is still a pure vertical translation. What varies is
+ * only how far the camera stands *above* the line it looks at, and that is not
+ * decoration. Bible 05 already legislates two of these: "descent stations sit
+ * low and oblique", and the roof is "high frontal, the building below the
+ * frame's waist". A single pitch for all eight floors was the model's one real
+ * cost — every storey framed identically — and it is the cheapest part of it to
+ * give back.
+ *
+ *   B2 · B1   below the paper, read low and looking slightly up into the cut
+ *   L0 · L1   the civic rooms, near level — a hall is read standing in it
+ *   L2 · L3   the laboratories, the workbench register: down onto a bench
+ *   L4        the vault, between the two
+ *   R         the crown, looking down onto the plate
+ */
+const FLOOR_PITCH_DEG: Record<FloorId, number> = {
+  B2: -6,
+  B1: -6,
+  L0: 10,
+  L1: 8,
+  L2: 22,
+  L3: 22,
+  L4: 16,
+  R: 26,
+};
+
+/** The camera's offset from a floor's eye point. */
+export function floorOffset(id: FloorId): [number, number, number] {
+  const pitch = ((FLOOR_PITCH_DEG[id] ?? 16) * Math.PI) / 180;
+  return [
+    FLOOR_DIST * Math.cos(STATION_AZIMUTH),
+    FLOOR_DIST * Math.tan(pitch),
+    FLOOR_DIST * Math.sin(STATION_AZIMUTH),
+  ];
+}
+
+/** How far up the section a level sits, 0 at the foundation, 1 at the crown. */
+export function levelHeightFraction(id: FloorId): number {
+  return (LEVEL[id].floorY - TOWER_MIN) / (TOWER_MAX - TOWER_MIN);
+}
 
 /** How far above its plate a floor station aims — an exhibit's reading height. */
 export const FLOOR_EYE = 0.75;

@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { floorOfRoom, type FloorId, type RoomId } from '../building/program';
 import {
   FLOOR_EYE,
-  FLOOR_OFFSET,
   floorFit,
+  floorOffset,
   floorY,
+  levelHeightFraction,
   SECTION,
   STATION_AZIMUTH,
   TOWER_MID,
@@ -94,17 +95,14 @@ function sectionStation(which: 'boot' | 'lobby'): Station {
   };
 }
 
-/** A floor station: one shared offset, applied at this level's own height. */
+/** A floor station: one shared bearing, at this level's height and pitch. */
 function floorStation(level: FloorId, stop: number): Station {
   const stops = stopsOf(level);
   const at = stops[Math.min(Math.max(stop, 0), stops.length - 1)] ?? { x: 0, z: 0 };
   const lookAt: [number, number, number] = [at.x, floorY(level) + FLOOR_EYE, at.z];
+  const off = floorOffset(level);
   return {
-    position: [
-      lookAt[0] + FLOOR_OFFSET[0],
-      lookAt[1] + FLOOR_OFFSET[1],
-      lookAt[2] + FLOOR_OFFSET[2],
-    ],
+    position: [lookAt[0] + off[0], lookAt[1] + off[1], lookAt[2] + off[2]],
     lookAt,
     fitHeight: floorFit(level),
   };
@@ -114,6 +112,41 @@ function floorStation(level: FloorId, stop: number): Station {
 function levelOf(preset: ViewPreset): FloorId | null {
   if (preset === 'boot' || preset === 'lobby') return null;
   return floorOfRoom(preset as RoomId);
+}
+
+/**
+ * How much of the section a move crosses, 0 → 1.
+ *
+ * A section station counts as the whole building, so leaving or entering one
+ * always crosses everything. Between two floors it is the fraction of the
+ * tower's height between them.
+ */
+function travelSpan(from: ViewPreset, to: ViewPreset): number {
+  const a = levelOf(from);
+  const b = levelOf(to);
+  if (!a || !b) return 1;
+  return Math.abs(levelHeightFraction(a) - levelHeightFraction(b));
+}
+
+/**
+ * A long move opens the frame on the way through, and closes it on arrival.
+ *
+ * Travel used to be one tween from pose to pose, so crossing six storeys took
+ * exactly as long, and read exactly the same, as stepping across one. The
+ * building was never *passed*; it was cut away from and cut back to. The dip
+ * widens `fitHeight` at the middle of a move in proportion to how much section
+ * it crosses — so a descent from the archive to the server room pulls back far
+ * enough to see the floors going by, then settles into the room. It is the
+ * ortho equivalent of leaning back to take in a stair.
+ *
+ * Nothing moves at rest: the factor is 1 at both ends by construction, so the
+ * arriving frame is exactly the station (bible 05 · arrival).
+ */
+const DIP_MAX = 2.6;
+function dipAt(t: number, span: number): number {
+  if (span < 0.06) return 1;
+  /* A half-sine: zero at both ends, one in the middle, no discontinuity. */
+  return 1 + Math.sin(Math.PI * t) * (DIP_MAX - 1) * span;
 }
 
 /**
@@ -193,6 +226,7 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       return;
     }
 
+    const span = travelSpan(prevPreset.current, preset);
     const from = {
       x: cam.position.x,
       y: cam.position.y,
@@ -216,20 +250,25 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
          changing floor is crossing a threshold; the roof ascent is the
          journey's longest single move. The archive-to-library pan used to cost
          a doorway purely because it happened to be a preset change. */
-      duration:
-        preset === 'roof'
-          ? DUR.roofAscent
-          : levelOf(preset) === levelOf(prevPreset.current)
-            ? DUR.civic
-            : DUR.threshold,
+      /* …and stretched by how much section it crosses. Bible 05 prices the
+         roof ascent alone as "the journey's longest single move — quiet must
+         be earned"; the same is true of a descent from the archive to the
+         cellar, which used to cost exactly what stepping across one floor did.
+         The menu's ceiling still holds. */
+      duration: Math.min(
+        DUR.roofAscent,
+        (levelOf(preset) === levelOf(prevPreset.current) ? DUR.civic : DUR.threshold) +
+          span * 0.5,
+      ),
       ease: EASE_SITE,
-      onUpdate: () => {
+      onUpdate: (self?: { progress?: () => number }) => {
         cam.position.set(from.x, from.y, from.z);
-        cam.zoom = from.zoom;
+        cam.zoom = from.zoom / dipAt(tween.progress(), span);
         look.current.set(from.lx, from.ly, from.lz);
         cam.lookAt(look.current);
         cam.updateProjectionMatrix();
         invalidate();
+        void self;
       },
     });
     prevPreset.current = preset;
