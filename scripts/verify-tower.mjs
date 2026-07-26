@@ -546,14 +546,38 @@ const plinth = await page.evaluate(() => {
 if (!plinth) {
   bad('model — no crowd plinth in the scene to aim at');
 } else {
-  await page.mouse.move(plinth.x, plinth.y);
-  await page.waitForTimeout(200);
-  const n = await noteNow();
-  await page.mouse.click(plinth.x, plinth.y);
-  await page.waitForTimeout(2200);
-  const hash = await page.evaluate(() => window.location.hash);
-  if (!n.startsWith('ROOM')) bad(`model — the plate answered over the plinth ("${n}")`);
-  if (hash !== '#/L2/crowd') bad(`model — clicking the crowd plinth landed at ${hash}`);
+  /* The projected centre is one pixel, and a plinth seen almost on edge is a
+     thin target: aiming at exactly that pixel failed about one run in three,
+     which made this a gate nobody could trust. Sample a small cross over the
+     plinth's own footprint instead. The assertion is unweakened — if the plate
+     really did outrank the exhibit, every sample would say LEVEL — but it no
+     longer turns on a rounding error. */
+  const probes = [
+    [0, 0],
+    [0, -8],
+    [0, 8],
+    [-8, 0],
+    [8, 0],
+  ];
+  let note = '';
+  let at = null;
+  for (const [dx, dy] of probes) {
+    await page.mouse.move(plinth.x + dx, plinth.y + dy);
+    await page.waitForTimeout(180);
+    note = await noteNow();
+    if (note.startsWith('ROOM')) {
+      at = [plinth.x + dx, plinth.y + dy];
+      break;
+    }
+  }
+  if (!at) {
+    bad(`model — the plate answered over the whole plinth ("${note}")`);
+  } else {
+    await page.mouse.click(at[0], at[1]);
+    await page.waitForTimeout(2200);
+    const hash = await page.evaluate(() => window.location.hash);
+    if (hash !== '#/L2/crowd') bad(`model — clicking the crowd plinth landed at ${hash}`);
+  }
 }
 if (!fails.length) {
   ok(`${reached.size} levels answer the pointer, and an exhibit still outranks its plate`);

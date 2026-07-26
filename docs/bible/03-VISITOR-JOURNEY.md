@@ -98,6 +98,30 @@ cursor over anything answerable, signal-blue heavy edge on the answering
 thing, a micro annotation naming what the eye is on — `ROOM · L2 ·
 PROJECT 01 · CROWD` — set like a leader note pointing off a detail.
 
+*(**Revision C amendment — the rail is drawn as the section it indexes.** The
+paragraph above describes a list, and a list is what it was: eight rows of
+equal height, so the double-height lobby indexed the same as the 1.4 m crown
+and the basements were merely *listed* below L0 rather than drawn below it.
+The one drawing in the site whose whole job was to state the section's
+proportions was the only one that did not.
+
+Every level now occupies its true share of the section, taken from the same
+`datum.ts` table the building is built from; the grade line is drawn where
+±0.000 actually falls, and the two basements hang beneath it. So the 3D's datum
+register and this gauge are **two key plans of one section**, drawing the same
+numbers in two media — which is what this chapter always claimed and what,
+until now, only one of them did.
+
+The rooms no longer unfold beneath their floor as a second list. A floor's
+exhibits ride its band as **stop ticks** — how many there are and which one you
+are at — with the current one named in a note under the gauge. The named
+sub-list and the ticks were two controls for one act. The rail is also on the
+sheet's right edge, in the title block, where a drawing keeps its index.
+
+None of this changes what it *is*: a `<nav>` of real buttons in section order,
+fully traversable by keyboard. The gauge is a way of drawing the list, not a
+replacement for it.)*
+
 ## Entering a Room
 
 A room entry is the intimate move, and it is choreographed as one shot with

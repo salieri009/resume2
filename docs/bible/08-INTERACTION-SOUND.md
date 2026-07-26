@@ -58,6 +58,39 @@ gesture is honored: leaving retraces, floor by floor, exactly as Chapter
 half strength and refuse politely — visible scaffolding, never a 404,
 never a teaser.
 
+*(**Revision C amendment — two of these sentences were aspirations, and there
+is now a third instrument.**
+
+"The back gesture is honored" was not true. There was no `pushState` anywhere
+in the source: thirteen stations shared one history entry and Back left the
+site. It is true now, and stops are part of the address — `#/L1/timeline/2`
+reopens at the third stage.
+
+"Direct attention" was true of five objects. The model answered clicks on the
+lab plinths and nothing else; timeline, core, server, archive, library and roof
+had no hit target of any kind, and entering a lab took the handlers off its
+siblings, so from a laboratory station the model was not an instrument at all.
+The **slab** is the target now, and the plate is the right one — a volume
+around the storey would sit in front of the exhibits standing on it and swallow
+their clicks. Measured, seven levels answer a single vertical scan at a
+whole-tower station and a click lands on exactly the level the hover named.
+
+Its limit is worth writing down rather than discovering: **from a floor station
+only the plates in frame can answer**, which from inside a laboratory is the
+ceiling. That is the floor register being honest — the frame holds one storey,
+so there is nothing else to point at — and it is why the rail is not optional.
+
+The third instrument is **the drawing index**: the set's own list of sheets,
+each row carrying code, shipped state, title and stack, and each row a door. It
+is the deliberate instrument for the *work*, as the rail is for the *building*.
+A visitor who came to read what was built should not have to learn a section
+first. In a room it persists as a strip of sheet numbers, so every project stays
+one click from every other.
+
+Three instruments, then, and each answers a different question: the rail asks
+*where in the building*, the model asks *what is that*, and the index asks
+*what did you make*.)*
+
 One-at-a-time is the site's arithmetic of attention: one leader note, one
 open drawer, one traced flow, one entered room. Nothing queues, nothing
 stacks, and no interaction ever spawns a second thing to dismiss.

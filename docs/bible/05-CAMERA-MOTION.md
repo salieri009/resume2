@@ -64,6 +64,40 @@ but the *relationships* are law: labs share the intimate fit (3.4 m);
 mirrored labs mirror; EPHEMERAL alone is frontal; descent stations sit
 low and oblique; TIMELINE and ROOF are the two civic frontal views.
 
+*(**Revision C amendment — the table above is now a result, not a source.**
+Thirteen hand-composed poses meant the relationships below were upheld by
+discipline rather than by construction, and discipline had already lost once.
+They are derived now, from two registers:
+
+**SECTION** — the whole tower, and there are exactly two: `boot` (fit 38 m)
+and `lobby` (fit 30 m), sharing the 79° bearing.
+
+**FLOOR** — one storey. Every floor station applies **the same offset vector**
+at its own level's height: 2.2 m out on the shared 79° bearing, at a pitch
+that varies by programme (basements low and looking up into the cut, the civic
+rooms near level, the laboratories on the workbench register, the crown looking
+down). `fit = clearH(level) + 1.2`. So floor-to-floor travel is a **pure
+vertical translation** — "ascent is narrative, descent is candor" (02) becomes
+a property of the camera rather than a sentence it does not participate in.
+
+The distance is 2.2 m and not more **on purpose**: in parallel projection
+distance buys nothing, so the only thing it decides is what stands between the
+camera and the exhibit. At 9.5 m every floor was read through its own south
+facade, and L4 — a solid vault — read as a blank wall with the archive simply
+not there.
+
+What this does to the law below: **the mirror moves out of the camera and into
+the building.** Crowd and iotbay are symmetric because their plinths are
+(`anchors.ts`), not because two poses were composed as reflections. The labs
+share one fit because `clearH` is shared, not because three numbers were kept
+equal by hand. And **a floor's exhibits are stops along it** (`scene/stops.ts`)
+— the model this chapter already wrote for the timeline hall and for the
+archive/library pan, generalised to every floor. Adding an exhibit now costs
+no camera work at all.
+
+The coordinates in the table remain accurate as *output*. They are no longer
+where the numbers live.)*
+
 *(Revision B.1 amendment. Three of these were broken by a pass that
 recomposed each station individually against the new section: the labs
 had drifted to five different scales and the mirrored pair mirrored in no
@@ -97,6 +131,32 @@ retraces it — unmatched exits break continuity and are forbidden.
 drifts, breathes, or parallaxes at rest. A resting frame in SITE 009 is as
 still as a printed sheet, and that stillness is what makes the next move
 legible.
+
+*(**Revision C amendment — the path between the two ends.** The menu above says
+how long a move takes. It never said what shape it has, and the answer used to
+be a half-sine multiplier on the zoom, picked because it was zero at both ends.
+It happened to widen the frame at roughly the right moment and was invented
+about everything else — the amount, the curve, and its relationship to the pan.
+
+A move that both travels and changes scale is a solved problem. Jarke van Wijk
+and Wim Nuij, *Smooth and Efficient Zooming and Panning* (IEEE InfoVis 2003),
+model the pair as one path through space-scale and show the optimal path is a
+hyperbolic arc which, for any move long relative to the frame, **widens the
+view on the way and closes it on arrival**. That zoom-out is not a flourish; it
+is what makes the two ends read as one motion instead of a jump. ρ is the one
+free parameter; the paper's experiment reports ρ = 1.42 ± 0.47 and V = 0.90 ±
+0.43, and √2 sits inside that. Taking the published figure rather than tuning
+one by eye is the point of using the model.
+
+Two departures, both because this building has doctrine the paper does not.
+**The ease wins.** The model assumes the path parameter advances uniformly,
+which is what makes perceived velocity constant; this chapter mandates one ease
+with a long soft arrival on every move in the site. A camera that stops dead is
+more wrong here than one whose velocity is not perfectly uniform, so the
+constant-velocity claim is knowingly given up. **The menu still disposes.** The
+model derives duration from path length (S / V); that number is allowed to
+propose, and is then clamped into the range above — durations stay chosen by
+the meaning of the move.)*
 
 ## The Motion Grammar
 
