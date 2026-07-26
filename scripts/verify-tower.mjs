@@ -541,6 +541,68 @@ if (!fails.length) {
   ok(`${reached.size} levels answer the pointer, and an exhibit still outranks its plate`);
 }
 
+/**
+ * ── The first six seconds ───────────────────────────────────────────────────
+ *
+ * Eye-tracking on resume screening puts ~80 % of a recruiter's first six to
+ * seven seconds on six items, three of which this site owns: the name, the
+ * specialization, and the qualification. Portfolio reviews add a fourth thing
+ * they need answered inside thirty seconds — what was built, why, and what
+ * happened — and the decision to keep scrolling is made in about five.
+ *
+ * So the test is spatial, not textual: at the two commonest desktop sizes the
+ * identity and every sheet in the work index must be above the fold, with no
+ * scrolling. This is the check the whole revision turns on, because the layout
+ * that failed it was not obviously broken — it rendered fine, it just spent its
+ * largest type on a slogan and put the work two clicks behind a grey box.
+ */
+for (const [w, h] of [
+  [1440, 900],
+  [1280, 800],
+]) {
+  await page.setViewportSize({ width: w, height: h });
+  await settle('#/L0');
+  await page.waitForSelector('.site-work-list button', { timeout: 15000 });
+  const first = await page.evaluate(() => {
+    const seen = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, visible: r.top >= 0 && r.bottom <= window.innerHeight };
+    };
+    const rows = [...document.querySelectorAll('.site-work-list > li')].map(seen);
+    return {
+      h1: [...document.querySelectorAll('h1')].map((el) => el.textContent?.trim()),
+      name: seen(document.querySelector('.site-titleblock-name')),
+      degree: seen(document.querySelector('.site-titleblock-degree')),
+      resume: seen(document.querySelector('.site-titleblock-print')),
+      rows,
+      stacks: [...document.querySelectorAll('.site-work-stack')].map((el) => el.textContent?.trim()),
+    };
+  });
+  /* One h1, and it is the person. The thesis held it before, and the thesis
+     only exists at the lobby — so every room shipped with no h1 at all. */
+  if (first.h1.length !== 1) bad(`hire @${w} — ${first.h1.length} h1 elements ([${first.h1}])`);
+  for (const [what, box] of [
+    ['name', first.name],
+    ['qualification', first.degree],
+    ['résumé button', first.resume],
+  ]) {
+    if (!box) bad(`hire @${w} — no ${what} on the sheet`);
+    else if (!box.visible) bad(`hire @${w} — ${what} is not above the fold (top ${box.top.toFixed(0)})`);
+  }
+  if (first.rows.length !== 5) {
+    bad(`hire @${w} — work index lists ${first.rows.length} sheets, expected 5`);
+  }
+  const buried = first.rows.filter((r) => !r.visible).length;
+  if (buried) bad(`hire @${w} — ${buried} of ${first.rows.length} work sheets below the fold`);
+  /* A stack is a scan target. Eight tokens is a list nobody reads. */
+  const longStack = first.stacks.find((s) => (s?.split('·').length ?? 0) > 4);
+  if (longStack) bad(`hire @${w} — stack line runs long ("${longStack}")`);
+}
+if (!fails.length) {
+  ok('identity and all five work sheets sit above the fold at 1440×900 and 1280×800');
+}
+
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {

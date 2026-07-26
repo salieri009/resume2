@@ -39,8 +39,12 @@ export function FloorRail() {
 
   return (
     <nav className="site-rail" aria-label="Building section">
+      {/* The brand card used to restate the thesis at display size, directly
+          under the plate that already states it — two of the same sentence,
+          about 60 px apart, in a column that had none to spare. What it is
+          actually *for* is the way back to the lobby, so that is all it says
+          now. The thesis keeps its one plate. */}
       <button type="button" className="site-rail-brand" onClick={returnLobby}>
-        <span className="site-rail-title">The Architecture of Software</span>
         <span className="site-rail-code">SITE 009 · REV B · ORTHO</span>
       </button>
       {/* Gauge and note are one plate in two parts, the way a drawing's key

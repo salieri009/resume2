@@ -14,6 +14,7 @@ import { PlanFallback } from '../hud/PlanFallback';
 import { SiteChrome } from '../hud/SiteChrome';
 import { StationAnnouncer } from '../hud/StationAnnouncer';
 import { TitleBlock } from '../hud/TitleBlock';
+import { WorkIndex } from '../hud/WorkIndex';
 import { STRINGS } from '../data/strings';
 import '../styles/siteline.css';
 
@@ -210,8 +211,12 @@ function SitelineShell() {
           <SiteChrome />
           {!usePlan && <TitleBlock />}
         </div>
-        {!usePlan && <FloorRail />}
+        {/* Work before wayfinding (REVISION D). The gauge used to sit directly
+            under the stamp, which put "L2 · Laboratories" where a recruiter's
+            vertical scan expects the work itself. An index of sheets belongs at
+            the bottom of a title block anyway, which is where it now sits. */}
         <main id="site-main" className="site-main">
+          <WorkIndex />
           <LobbyPanel />
           <SpecPanel />
           <TimelinePanel />
@@ -220,6 +225,7 @@ function SitelineShell() {
           <ArchivePanel />
           <RoofPanel />
         </main>
+        {!usePlan && <FloorRail />}
       </div>
 
       {!usePlan && (

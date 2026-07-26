@@ -282,14 +282,36 @@ html[data-experience='siteline'] #root {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  /* Nothing leaves the sheet. Each cell below scrolls inside its own share. */
-  overflow: hidden;
-  pointer-events: none;
+  /* One scroll region, not four (REVISION D).
+     The column holds identity, work, thesis and gauge, and at 900 px that is
+     about 150 px more than it has. Sharing the deficit between cells is the
+     wrong answer — it squeezed the work index to 116 px, which is the one
+     plate the whole revision exists to show. So the column scrolls as a sheet
+     does, with the stamp pinned: what sits above the fold is the identity and
+     the work, which is exactly the six-second read. */
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* The plate is paper all the way across; the wheel must not fall through the
+     gaps between cells onto the model behind it. Nothing is under the column
+     anyway — the drawing is composed inside `.site-field`. */
+  pointer-events: auto;
 }
 .site-app[data-sheet='drawn'] .site-block > * {
   pointer-events: auto;
-  min-height: 0;
+  flex: 0 0 auto;
   min-width: 0;
+}
+.site-app[data-sheet='drawn'] .site-block-stamp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Name, role, qualification and the résumé stay put while the work scrolls
+     past them — the one thing a recruiter should never have to hunt back for. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 0.4rem;
+  background: var(--paper);
 }
 
 /* The plates stop placing themselves; the column places them. */
@@ -312,24 +334,24 @@ html[data-experience='siteline'] #root {
   /* The rail's padding was clearance for the corner stamps it used to sit
      under. In the column nothing is above it but the title block. */
   padding: 0;
-  /* The gauge is the index of the whole section — it gets its full height and
-     the plate below it takes what is left. It was the other way round for one
-     round and the section lost its two basement levels off the bottom. */
-  flex: 0 0 auto;
-  overflow: auto;
+  overflow: visible;
 }
 .site-app[data-sheet='drawn'] .site-main {
-  flex: 1 1 auto;
-  overflow: auto;
   display: flex;
   flex-direction: column;
+  gap: 0.75rem;
+  overflow: visible;
 }
-.site-app[data-sheet='drawn'] .site-lobby,
-.site-app[data-sheet='drawn'] .site-spec {
-  flex: 1 1 auto;
-  min-height: 0;
+/* The room's spec sheet is the drawing and takes the slack; the lobby thesis
+   is a note and takes its own height. Before Revision D the thesis carried the
+   degree block and both CTAs and stretching it was right — it is three lines
+   now, and a three-line note stretched to 500 px is a plate of whitespace. */
+/* Both take their own height — the column is what scrolls now. */
+.site-app[data-sheet='drawn'] .site-spec,
+.site-app[data-sheet='drawn'] .site-lobby {
+  flex: 0 0 auto;
   max-height: none;
-  overflow: auto;
+  overflow: visible;
 }
 
 /* The leader note stays over the drawing, so it sits inside the field rather
@@ -350,7 +372,7 @@ html[data-experience='siteline'] #root {
     /* A folded sheet gives the title block a deeper strip than a side column
        needs to be wide — it has to hold the same four cells in a third of the
        height, and a gauge squeezed under 15rem loses the basement. */
-    --block-h: clamp(15rem, 32vh, 19rem);
+    --block-h: clamp(16rem, 33vh, 20rem);
     --field-right: var(--sheet-pad);
     --field-bottom: calc(var(--block-h) + var(--sheet-pad) * 2);
   }
@@ -363,15 +385,21 @@ html[data-experience='siteline'] #root {
     flex-direction: row;
     align-items: stretch;
     gap: 0.65rem;
+    /* A row cannot scroll as one sheet, so here the cells scroll themselves. */
+    overflow: hidden;
   }
   /* Identity and controls share one cell, the way they share one corner of a
      real title block. */
   .site-app[data-sheet='drawn'] .site-block-stamp {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex: 0 0 13rem;
+    /* Wide enough that the qualification does not wrap to three lines and push
+       the résumé button — the one thing a recruiter takes away — out of the
+       cell and behind a scroll. */
+    flex: 0 0 15rem;
     overflow: auto;
+    /* Nothing to stick to in a row — the stamp is already a fixed cell. */
+    position: static;
+    padding-bottom: 0;
+    background: none;
   }
   .site-app[data-sheet='drawn'] .site-block-stamp > * {
     pointer-events: auto;
@@ -383,9 +411,19 @@ html[data-experience='siteline'] #root {
     justify-content: flex-start;
     flex-wrap: wrap;
   }
+  /* The fold reads left to right, so the gauge sits beside the stamp and the
+     content takes the rest — the column's stamp → work → gauge ranking is a
+     vertical one and does not survive being turned on its side. */
   .site-app[data-sheet='drawn'] .site-rail {
     flex: 0 0 13rem;
+    order: 2;
     overflow: visible;
+  }
+  .site-app[data-sheet='drawn'] .site-main {
+    order: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
   }
   /* The brand card names the drawing, and in the fold the title block naming
      the drawing is the cell immediately to its left. One of them has to go,
@@ -502,22 +540,47 @@ html[data-experience='siteline'] #root {
 .site-titleblock p {
   margin: 0;
 }
+/* The ranking, in one place. Eighty per cent of a recruiter's first six
+   seconds lands on six items and three of them are here, so they are set in
+   descending weight — name, specialization, qualification — rather than the
+   single muted 0.62 rem this whole field used to share. */
 .site-titleblock-name {
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
+  font-size: 0.92rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--graphite);
 }
 .site-titleblock-role {
-  margin-top: 0.1rem;
-  text-transform: uppercase;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--graphite);
+}
+.site-titleblock-degree {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.6rem;
+  line-height: 1.5;
   color: var(--graphite-mute);
 }
 .site-titleblock-links {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+}
+/* The résumé, as a control rather than as the fifth of five equal micro-
+   buttons in the corner. It is the one thing a recruiter takes away. */
+.site-titleblock-print {
+  pointer-events: auto;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+/* Two of them would be two ways to do one thing. The corner button stays for
+   the plan sheet, which has no title block to carry it. */
+.site-app[data-sheet='drawn'] .site-chrome-print {
+  display: none;
 }
 .site-titleblock-links a {
   pointer-events: auto;
@@ -640,7 +703,6 @@ html[data-experience='siteline'] #root {
 }
 .site-rail-code {
   display: block;
-  margin-top: 0.25rem;
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.12em;
@@ -849,10 +911,14 @@ html[data-experience='siteline'] #root {
 .site-lobby-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
-  line-height: 1.1;
+  /* Was clamp(1.55rem, 3vw, 2.2rem) — the largest type anywhere on the sheet,
+     spent on a slogan while the architect's name sat at 0.62 rem four plates
+     above it. The thesis is still the site's premise and still the first thing
+     the boot inks; it is no longer the loudest thing a recruiter sees. */
+  font-size: 1.15rem;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--graphite);
 }
 .site-lobby-sub {
@@ -957,6 +1023,96 @@ html[data-experience='siteline'] #root {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* ── The drawing index ──────────────────────────────────────────────────────
+   Five sheets, one row each: code, shipped state, title, stack. The row is the
+   door. A recruiter answers "what did you build / why / what happened" here or
+   they do not answer it at all — before this the most specific thing the first
+   screen said about the work was "L2 · Laboratories".                      */
+.site-work {
+  pointer-events: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
+  padding: 0.55rem 0.65rem 0.6rem;
+  flex: 0 0 auto;
+}
+.site-work-head {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--graphite-mute);
+}
+.site-work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.site-work-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.site-work-list button {
+  appearance: none;
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 0.4rem 0.3rem 0.45rem 0.4rem;
+  cursor: pointer;
+  color: inherit;
+  transition: background 0.2s var(--ease-site), border-left-color 0.2s var(--ease-site);
+}
+.site-work-list button:hover,
+.site-work-list button:focus-visible {
+  background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
+  border-left-color: var(--signal);
+}
+.site-work-list button:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: -1px;
+}
+.site-work-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.site-work-code {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  color: var(--signal);
+}
+.site-work-badge {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  color: var(--graphite-mute);
+  white-space: nowrap;
+}
+.site-work-title {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: var(--graphite);
+}
+.site-work-stack {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--graphite-mute);
 }
 
 /* Spec panel */
