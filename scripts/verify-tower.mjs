@@ -226,10 +226,49 @@ page.on('console', (m) => {
 });
 page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message.slice(0, 200)}`));
 
-async function settle(hash, ms = 1800) {
-  await page.goto(`${BASE}/${hash}`, { waitUntil: 'networkidle' });
+/**
+ * Arrive, and wait for the camera to actually stop.
+ *
+ * A fixed delay was measuring mid-travel: the boot runs 3.55 s and a station
+ * move up to 1.6 s, so a 1.5 s wait after a station change caught the tween
+ * somewhere in the middle and reported a frame nobody will ever see. Bible 05
+ * makes this easy to test for rather than guess at — "when a move ends, it ends
+ * completely; the camera never idles, drifts, breathes, or parallaxes at rest"
+ * — so a camera that has not moved between two samples has arrived.
+ */
+async function settle(hash, timeout = 12000) {
+  /* A full document load per station, not a hash hop.
+     `page.goto` between two hashes of one URL is a same-document navigation,
+     and this harness is not the place to be testing whether the SPA router
+     answered one — it is here to measure *composition*. Reloading arrives at
+     the station the way a deep link does, which is also the case most likely
+     to be broken and least likely to be looked at. Routing itself, including
+     Back and Forward, is verified separately.
+
+     Stillness alone is not arrival, either: straight after a navigation the
+     camera sits at its start pose and has not begun travelling, so three
+     identical samples pass at once. Hence the beat before sampling. This
+     harness has now been wrong twice — first about which object it measured,
+     then about when — and both times it accused the application. */
+  await page.goto(`${BASE}/${hash}`, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !!window.__site, null, { timeout: 15000 });
-  await page.waitForTimeout(ms);
+  await page.waitForTimeout(500);
+  await page.waitForFunction(
+    () => {
+      const c = window.__site.camera;
+      const key = `${c.position.x.toFixed(4)},${c.position.y.toFixed(4)},${c.position.z.toFixed(4)},${c.zoom.toFixed(3)}`;
+      const w = window;
+      const still = w.__camKey === key ? (w.__camStill ?? 0) + 1 : 0;
+      w.__camKey = key;
+      w.__camStill = still;
+      /* Three consecutive identical samples — the rig invalidates on every gsap
+         tick, so a moving camera cannot hold a pose across them. */
+      return still >= 3;
+    },
+    null,
+    { timeout, polling: 120 },
+  );
 }
 
 // ── Measure the lobby, which is the reference frame for everything ──────────
@@ -247,7 +286,7 @@ for (const h of HEIGHTS) {
   await page.setViewportSize({ width: 1280, height: h });
   coverage[h] = {};
   for (const [name, hash] of STATIONS) {
-    await settle(hash, 1500);
+    await settle(hash);
     const c = await page.evaluate(coverageSource);
     coverage[h][name] = c;
     if (!c) {
@@ -274,7 +313,7 @@ if (!fails.length) {
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {
-  await settle(hash, 2200);
+  await settle(hash);
   await page.screenshot({ path: `${outDir}/cut-${name}.png` });
   notes.push(`  shot ${outDir}/cut-${name}.png`);
 }
