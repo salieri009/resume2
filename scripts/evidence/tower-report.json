@@ -1,5 +1,5 @@
 {
-  "at": "2026-07-26T02:56:36.260Z",
+  "at": "2026-07-26T03:34:45.182Z",
   "lobby": {
     "meshes": 75,
     "lines": 4,
@@ -497,8 +497,8 @@
     },
     "shadowMapAutoUpdate": false,
     "render": {
-      "calls": 81,
-      "triangles": 10308
+      "calls": 110,
+      "triangles": 11796
     },
     "memory": {
       "geometries": 68,
@@ -700,11 +700,11 @@
         "far": 400
       },
       "iotbay": {
-        "ndcX": 0.698,
-        "ndcY": 2.879,
+        "ndcX": 0.14,
+        "ndcY": 0.653,
         "depth": [
-          -4.48,
-          12.31
+          20.18,
+          40.01
         ],
         "near": 0.1,
         "far": 400
@@ -772,11 +772,11 @@
         "far": 400
       },
       "library": {
-        "ndcX": 0.792,
-        "ndcY": 2.725,
+        "ndcX": 0.209,
+        "ndcY": 0.653,
         "depth": [
-          7.95,
-          27.41
+          20.18,
+          40.01
         ],
         "near": 0.1,
         "far": 400

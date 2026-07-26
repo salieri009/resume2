@@ -9,7 +9,7 @@ import {
   floorFit,
   floorOffset,
   floorY,
-  levelHeightFraction,
+
   SECTION,
   STATION_AZIMUTH,
   TOWER_MID,
@@ -108,45 +108,91 @@ function floorStation(level: FloorId, stop: number): Station {
   };
 }
 
-/** Which floor a preset reads. `boot`/`lobby` read the whole section. */
-function levelOf(preset: ViewPreset): FloorId | null {
-  if (preset === 'boot' || preset === 'lobby') return null;
-  return floorOfRoom(preset as RoomId);
+/* ── Travel, after van Wijk & Nuij ───────────────────────────────────────── *
+ *
+ * A move that both travels and changes scale is a solved problem, and the
+ * solution is not a curve anyone should be inventing. Jarke van Wijk and Wim
+ * Nuij, *Smooth and Efficient Zooming and Panning* (IEEE InfoVis 2003), model
+ * the pair as one path through "space-scale": a point's position and the width
+ * of the window looking at it. Their result is that the optimal path — the one
+ * of least perceived effort, at constant perceived velocity — is a hyperbolic
+ * arc, and that for any move long relative to the frame it **widens the view on
+ * the way and closes it on arrival**. The zoom-out is not a flourish; it is
+ * what makes the two ends feel like one continuous motion instead of a jump.
+ *
+ * The first version of this was a half-sine multiplier picked because it was
+ * zero at both ends. It happened to widen at the right moment and was wrong
+ * about everything else: the amount of widening, the shape of it, and its
+ * relationship to the pan, all invented.
+ *
+ * ρ is the one free parameter — the trade-off between zooming and panning, and
+ * therefore how far out the path swings. The paper's user experiment reports
+ * ρ = 1.42 ± 0.47 and V = 0.90 ± 0.43; √2 = 1.414 sits inside that and is what
+ * D3's `interpolateZoom` ships as its default curvature. Taking the published
+ * figure rather than tuning one by eye is the point of using the model at all.
+ *
+ * Two deliberate departures, both because this building has doctrine the paper
+ * does not:
+ *
+ * · **The ease.** The model assumes the path parameter advances uniformly in
+ *   time, which is what makes perceived velocity constant. Bible 05 mandates a
+ *   single ease with a long soft arrival on every move in the site. The ease
+ *   wins — a camera that stops dead is more wrong here than one whose velocity
+ *   is not perfectly uniform — so `s` is eased, and the constant-velocity claim
+ *   is knowingly given up.
+ *
+ * · **The duration.** The model derives duration from the path's own length
+ *   (S / V). Bible 05 fixes a menu and says durations are chosen "by the
+ *   meaning of the move, never by its distance". The compromise is to let the
+ *   path propose and the menu dispose: S / V, clamped into the menu's range.
+ */
+const RHO = Math.SQRT2;
+const RHO2 = RHO * RHO;
+/** Screen-widths per second, from the paper's experiment (V = 0.90 ± 0.43). */
+const VELOCITY = 0.9;
+
+interface ZoomPan {
+  /** Path length in the model's units — the paper's S. */
+  S: number;
+  /** At path position s: how far along the pan (0→1), and the frame's width. */
+  at: (s: number) => { f: number; w: number };
 }
 
 /**
- * How much of the section a move crosses, 0 → 1.
- *
- * A section station counts as the whole building, so leaving or entering one
- * always crosses everything. Between two floors it is the fraction of the
- * tower's height between them.
+ * `w0`/`w1` are the frame heights at each end (metres of world), `d` the
+ * distance the look point travels. Both in world units, which is what lets the
+ * model compare them at all.
  */
-function travelSpan(from: ViewPreset, to: ViewPreset): number {
-  const a = levelOf(from);
-  const b = levelOf(to);
-  if (!a || !b) return 1;
-  return Math.abs(levelHeightFraction(a) - levelHeightFraction(b));
-}
-
-/**
- * A long move opens the frame on the way through, and closes it on arrival.
- *
- * Travel used to be one tween from pose to pose, so crossing six storeys took
- * exactly as long, and read exactly the same, as stepping across one. The
- * building was never *passed*; it was cut away from and cut back to. The dip
- * widens `fitHeight` at the middle of a move in proportion to how much section
- * it crosses — so a descent from the archive to the server room pulls back far
- * enough to see the floors going by, then settles into the room. It is the
- * ortho equivalent of leaning back to take in a stair.
- *
- * Nothing moves at rest: the factor is 1 at both ends by construction, so the
- * arriving frame is exactly the station (bible 05 · arrival).
- */
-const DIP_MAX = 2.6;
-function dipAt(t: number, span: number): number {
-  if (span < 0.06) return 1;
-  /* A half-sine: zero at both ends, one in the middle, no discontinuity. */
-  return 1 + Math.sin(Math.PI * t) * (DIP_MAX - 1) * span;
+function zoomPan(w0: number, w1: number, d: number): ZoomPan {
+  /* Pure zoom: no pan to trade against, so the path is a straight climb in
+     log-scale and the arc degenerates. */
+  if (d < 1e-4) {
+    const dw = Math.log(w1 / w0);
+    return {
+      S: Math.abs(dw) / RHO,
+      at: (s) => ({ f: 1, w: w0 * Math.exp(RHO * s * Math.sign(dw)) }),
+    };
+  }
+  const b0 = (w1 * w1 - w0 * w0 + RHO2 * RHO2 * d * d) / (2 * w0 * RHO2 * d);
+  const b1 = (w1 * w1 - w0 * w0 - RHO2 * RHO2 * d * d) / (2 * w1 * RHO2 * d);
+  const r0 = Math.log(-b0 + Math.sqrt(b0 * b0 + 1));
+  const r1 = Math.log(-b1 + Math.sqrt(b1 * b1 + 1));
+  const S = (r1 - r0) / RHO;
+  if (!Number.isFinite(S) || S <= 1e-6) {
+    return { S: 1, at: (s) => ({ f: s, w: w0 + (w1 - w0) * s }) };
+  }
+  const coshR0 = Math.cosh(r0);
+  const sinhR0 = Math.sinh(r0);
+  return {
+    S,
+    at: (s) => {
+      const t = RHO * s + r0;
+      return {
+        f: ((w0 / RHO2) * (coshR0 * Math.tanh(t) - sinhR0)) / d,
+        w: (w0 * coshR0) / Math.cosh(t),
+      };
+    },
+  };
 }
 
 /**
@@ -226,49 +272,45 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
       return;
     }
 
-    const span = travelSpan(prevPreset.current, preset);
-    const from = {
-      x: cam.position.x,
-      y: cam.position.y,
-      z: cam.position.z,
-      zoom: cam.zoom,
-      lx: look.current.x,
-      ly: look.current.y,
-      lz: look.current.z,
-    };
-    const tween = gsap.to(from, {
-      x: target.position[0],
-      y: target.position[1],
-      z: target.position[2],
-      zoom: target.zoom,
-      lx: target.lookAt[0],
-      ly: target.lookAt[1],
-      lz: target.lookAt[2],
-      /* Bible 05's duration menu, chosen by the move's meaning — and with the
-         stop model the meaning is finally structural rather than a list of
-         special cases. Staying on one floor is reading sideways (civic);
-         changing floor is crossing a threshold; the roof ascent is the
-         journey's longest single move. The archive-to-library pan used to cost
-         a doorway purely because it happened to be a preset change. */
-      /* …and stretched by how much section it crosses. Bible 05 prices the
-         roof ascent alone as "the journey's longest single move — quiet must
-         be earned"; the same is true of a descent from the archive to the
-         cellar, which used to cost exactly what stepping across one floor did.
-         The menu's ceiling still holds. */
-      duration: Math.min(
-        DUR.roofAscent,
-        (levelOf(preset) === levelOf(prevPreset.current) ? DUR.civic : DUR.threshold) +
-          span * 0.5,
-      ),
+    /* The two ends of the path, in the model's terms: where the look point
+       starts and finishes, and how wide the frame is at each end. */
+    const look0 = look.current.clone();
+    const look1 = new THREE.Vector3(...target.lookAt);
+    const off0 = cam.position.clone().sub(look0);
+    const off1 = new THREE.Vector3(...target.position).sub(look1);
+    const w0 = heightRef.current / cam.zoom;
+    const w1 = base.fitHeight;
+    const path = zoomPan(w0, w1, look0.distanceTo(look1));
+
+    /* The path proposes; bible 05's menu disposes. A move that stays on one
+       floor is reading sideways, one that changes floor crosses a threshold,
+       and the roof ascent is the journey's longest — so the model's own
+       S / V lands inside that range rather than replacing it. */
+    const floor = DUR.civic;
+    const ceil = DUR.roofAscent;
+    const proposed = path.S / VELOCITY;
+    const duration = Math.max(floor, Math.min(ceil, proposed));
+
+    const drive = { t: 0 };
+    const lookAt = new THREE.Vector3();
+    const pos = new THREE.Vector3();
+    const tween = gsap.to(drive, {
+      t: 1,
+      duration,
       ease: EASE_SITE,
-      onUpdate: (self?: { progress?: () => number }) => {
-        cam.position.set(from.x, from.y, from.z);
-        cam.zoom = from.zoom / dipAt(tween.progress(), span);
-        look.current.set(from.lx, from.ly, from.lz);
+      onUpdate: () => {
+        const { f, w } = path.at(drive.t * path.S);
+        lookAt.lerpVectors(look0, look1, f);
+        /* The offset carries the floor's own pitch, so it interpolates with the
+           pan rather than with time — the camera arrives at the new floor's
+           angle exactly when it arrives at the new floor. */
+        pos.lerpVectors(off0, off1, f).add(lookAt);
+        cam.position.copy(pos);
+        cam.zoom = heightRef.current / w;
+        look.current.copy(lookAt);
         cam.lookAt(look.current);
         cam.updateProjectionMatrix();
         invalidate();
-        void self;
       },
     });
     prevPreset.current = preset;
