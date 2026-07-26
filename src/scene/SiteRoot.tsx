@@ -1,7 +1,14 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { floorOfRoom, tagOf, type RoomId } from '../building/program';
+import {
+  firstRoomOf,
+  floorOfRoom,
+  labelOf,
+  tagOf,
+  type FloorId,
+  type RoomId,
+} from '../building/program';
 import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
 import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
@@ -142,9 +149,11 @@ export function SiteRoot({ webgl }: SiteRootProps) {
   const {
     phase,
     room,
+    floor,
     reducedMotion,
     finishBoot,
     goTo,
+    returnLobby,
     bootDone,
     theme,
     lang,
@@ -153,6 +162,7 @@ export function SiteRoot({ webgl }: SiteRootProps) {
     reopen,
   } = useSite();
   const [hoveredRoom, setHoveredRoom] = useState<RoomId | null>(null);
+  const [hoveredFloor, setHoveredFloor] = useState<FloorId | null>(null);
   const [ended, setEnded] = useState(false);
 
   const onBootComplete = useCallback(() => {
@@ -228,6 +238,31 @@ export function SiteRoot({ webgl }: SiteRootProps) {
       goTo(floorOfRoom(id), id);
     },
     [goTo],
+  );
+
+  /**
+   * The plates answer at floor level (REVISION C).
+   *
+   * A hovered plate outranks a hovered exhibit for the leader note only when
+   * there is no exhibit under the pointer — the exhibit is the more specific
+   * claim, and standing on a plate is the general one.
+   */
+  const onFloorHover = useCallback((id: FloorId, h: boolean) => {
+    setHoveredFloor((prev) => (h ? id : prev === id ? null : prev));
+  }, []);
+  const onFloorClick = useCallback(
+    (id: FloorId) => {
+      /* Already standing there — clicking the plate under your own feet is not
+         a request to re-enter the floor and lose the stop you are at. */
+      if (id === floor) return;
+      const first = firstRoomOf(id);
+      if (!first) return;
+      /* L0 is the lobby, and the lobby is a whole-tower station rather than a
+         room — the same distinction the gauge's L0 button makes. */
+      if (first === 'lobby') returnLobby();
+      else goTo(id, first);
+    },
+    [floor, goTo, returnLobby],
   );
 
   if (!webgl) return null;
@@ -317,6 +352,9 @@ export function SiteRoot({ webgl }: SiteRootProps) {
                 showLabs
                 enteredRoom={enteredRoom}
                 hoveredRoom={hoveredRoom}
+                hoveredFloor={hoveredFloor}
+                onFloorHover={onFloorHover}
+                onFloorClick={onFloorClick}
                 reducedMotion={reducedMotion}
                 onRoomHover={onRoomHover}
                 onRoomClick={onRoomClick}
@@ -335,7 +373,13 @@ export function SiteRoot({ webgl }: SiteRootProps) {
         <div className="site-anno" role="status">
           ROOM · {floorOfRoom(hoveredRoom)} · {tagOf(hoveredRoom)}
         </div>
-      ) : phase === 'lobby' && bootDone && !hoveredRoom ? (
+      ) : /* An exhibit under the pointer outranks the plate it stands on — it
+             is the more specific claim, and the plate is always also there. */
+      hoveredFloor && !hoveredRoom && phase !== 'boot' && phase !== 'end' && hoveredFloor !== floor ? (
+        <div className="site-anno" role="status">
+          LEVEL · {hoveredFloor} · {labelOf(hoveredFloor).toUpperCase()}
+        </div>
+      ) : phase === 'lobby' && bootDone && !hoveredRoom && !hoveredFloor ? (
         /* Standing annotation at the lobby: the model is clickable — say so
            in the same drafting voice. Hovering a room replaces it naturally. */
         <div className="site-anno">{STRINGS[lang].lobbyHint}</div>

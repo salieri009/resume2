@@ -465,6 +465,82 @@ if (!fails.length) {
   ok('the gauge draws the section at its true proportions, with stop ticks');
 }
 
+/**
+ * ── The model as the second instrument ──────────────────────────────────────
+ *
+ * Bible 08 says the model is one of two ways through the building. It answered
+ * five clicks out of twelve rooms — the lab plinths — and none at all once you
+ * were inside a lab. Revision C makes the slabs the floor-level target.
+ *
+ * Checked by driving the pointer down the drawing and reading what the leader
+ * note says, then clicking and comparing the address: this exercises the whole
+ * chain (raycast → hover state → note → navigation) rather than asserting that
+ * some handler was attached. The plinth check is the other half — an exhibit
+ * has to keep winning the click over the plate it stands on, or floor-level
+ * targets would have cost the room-level ones.
+ */
+await page.setViewportSize({ width: 1440, height: 900 });
+await settle('#/L0');
+await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+const noteNow = () =>
+  page.evaluate(() => document.querySelector('.site-anno')?.textContent?.trim() ?? '');
+const reached = new Map();
+for (let y = 120; y < 840; y += 18) {
+  await page.mouse.move(500, y);
+  await page.waitForTimeout(60);
+  const n = await noteNow();
+  const m = /^LEVEL · (\S+)/.exec(n);
+  if (m && !reached.has(m[1])) reached.set(m[1], y);
+}
+/* L0 is the station itself, so it raises no note — you are standing on it. */
+if (reached.size < 6) {
+  bad(`model — only ${reached.size} levels answered the pointer ([${[...reached.keys()]}])`);
+} else {
+  const [id, y] = [...reached.entries()][0];
+  await page.mouse.move(500, y);
+  await page.waitForTimeout(120);
+  await page.mouse.click(500, y);
+  await page.waitForTimeout(2200);
+  const hash = await page.evaluate(() => window.location.hash);
+  if (!hash.startsWith(`#/${id}`)) {
+    bad(`model — hovering ${id} then clicking it landed at ${hash}`);
+  }
+}
+
+/* An exhibit outranks its plate. Aimed at the plinth's own projected centre
+   rather than at a guessed pixel — a scan line that misses it proves nothing. */
+await settle('#/L0');
+await page.waitForSelector('.site-rail-gauge', { timeout: 15000 });
+const plinth = await page.evaluate(() => {
+  const { THREE, scene, camera } = window.__site;
+  let hit = null;
+  scene.traverse((o) => {
+    if (hit || !o.isMesh || o.geometry?.type !== 'BoxGeometry') return;
+    const w = new THREE.Vector3();
+    o.getWorldPosition(w);
+    /* The crowd plinth, standing on L2 (floor 7.0) west of centre. */
+    if (w.y > 7.0 && w.y < 7.4 && w.x < -1 && w.x > -3) hit = w.clone();
+  });
+  if (!hit) return null;
+  const v = hit.project(camera);
+  return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight };
+});
+if (!plinth) {
+  bad('model — no crowd plinth in the scene to aim at');
+} else {
+  await page.mouse.move(plinth.x, plinth.y);
+  await page.waitForTimeout(200);
+  const n = await noteNow();
+  await page.mouse.click(plinth.x, plinth.y);
+  await page.waitForTimeout(2200);
+  const hash = await page.evaluate(() => window.location.hash);
+  if (!n.startsWith('ROOM')) bad(`model — the plate answered over the plinth ("${n}")`);
+  if (hash !== '#/L2/crowd') bad(`model — clicking the crowd plinth landed at ${hash}`);
+}
+if (!fails.length) {
+  ok(`${reached.size} levels answer the pointer, and an exhibit still outranks its plate`);
+}
+
 // ── The three acceptance cuts, as PNGs ─────────────────────────────────────
 await page.setViewportSize({ width: 1440, height: 900 });
 for (const [name, hash] of CUTS) {

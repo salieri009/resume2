@@ -115,6 +115,24 @@ export function floorOfRoom(room: RoomId): FloorId {
   return 'L0';
 }
 
+/**
+ * The room a floor opens on when the floor itself is what was chosen.
+ *
+ * Two instruments now select a floor rather than a room — the gauge and the
+ * slabs (bible 08's "the model is the second instrument") — and both have to
+ * land in the same place, or the same floor means two things depending on
+ * which one you touched. `null` for a floor with nothing built on it.
+ */
+export function firstRoomOf(floor: FloorId): RoomId | null {
+  const f = FLOORS.find((x) => x.id === floor);
+  return f?.rooms.find((r) => SHIPPED_ROOMS.includes(r.id))?.id ?? null;
+}
+
+/** The floor's own label, for the leader note the slabs raise on hover. */
+export function labelOf(floor: FloorId): string {
+  return FLOORS.find((f) => f.id === floor)?.label ?? floor;
+}
+
 export interface SiteAddress {
   floor: FloorId;
   room: RoomId;

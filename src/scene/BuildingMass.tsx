@@ -1,7 +1,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useRef, type ComponentType } from 'react';
 import * as THREE from 'three';
-import { SHIPPED_ROOMS, type RoomId } from '../building/program';
+import { SHIPPED_ROOMS, type FloorId, type RoomId } from '../building/program';
 import { anchorPosition, LAB_ANCHORS, LAB_ORDER } from './anchors';
 import { Annotation } from './Annotation';
 import { FD, FW } from './datum';
@@ -54,6 +54,10 @@ interface BuildingMassProps {
   hoveredRoom: RoomId | null;
   onRoomHover?: (room: RoomId, h: boolean) => void;
   onRoomClick?: (room: RoomId) => void;
+  /** The plates answer at floor level — see `Shell`'s `hoveredFloor`. */
+  hoveredFloor?: FloorId | null;
+  onFloorHover?: (id: FloorId, h: boolean) => void;
+  onFloorClick?: (id: FloorId) => void;
   reducedMotion?: boolean;
   /** Lateral-pan stop for rooms that read in stops (timeline hall). */
   subStop?: number;
@@ -72,6 +76,9 @@ export function BuildingMass({
   hoveredRoom,
   onRoomHover,
   onRoomClick,
+  hoveredFloor = null,
+  onFloorHover,
+  onFloorClick,
   reducedMotion = false,
   subStop = 0,
   onSubStop,
@@ -144,6 +151,9 @@ export function BuildingMass({
           basementOpen={basementOpen}
           enteredRoom={enteredRoom}
           teardownFill={teardownFill}
+          hoveredFloor={hoveredFloor}
+          onFloorHover={onFloorHover}
+          onFloorClick={onFloorClick}
         />
         <Facade
           extrude={extrude}

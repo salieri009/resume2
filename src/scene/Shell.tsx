@@ -15,7 +15,7 @@ import {
   TOWER_MAX,
   TOWER_MIN,
 } from './datum';
-import { InkEdges } from './ink';
+import { EdgeInkContext, InkEdges } from './ink';
 import { byRegister, useReading } from './legibility';
 import { usePalette } from './palette';
 
@@ -467,6 +467,34 @@ export interface ShellProps {
   enteredRoom: RoomId | null;
   /** Exit undraw: a global multiplier on presence (solid → wireframe). */
   teardownFill?: number;
+  /**
+   * The floor under the pointer, and the floor the pointer chose (REVISION C).
+   *
+   * Before this the model answered five clicks out of twelve rooms — the lab
+   * plinths — and once you were *inside* a lab even those went away, so from a
+   * laboratory station the building was not navigable at all. Six rooms
+   * (timeline, core, server, archive, library, roof) had never had a hit target
+   * of any kind, and bible 08's "the model is the second instrument" was true
+   * of five objects on three floors.
+   *
+   * The camera is a floor register now, so the model answers at floor level
+   * too: the slab *is* the target. Not a volume around the storey — that would
+   * sit in front of the exhibits standing on it and swallow their clicks — but
+   * the plate itself, which the exhibits stand on and therefore occlude
+   * wherever they are. Choosing a stop within a floor stays the exhibit's job.
+   *
+   * What this does and does not buy, measured rather than assumed: from a
+   * whole-tower station every one of the eight plates answers — seven distinct
+   * levels came back from a single vertical scan line, and a click landed on
+   * exactly the level the hover had named. From a floor station only the plates
+   * in frame can answer, which from inside a laboratory is the ceiling and
+   * little else. That is the floor register being honest — the frame holds one
+   * storey, so there is nothing else to point at — and it is why the gauge
+   * exists. Two instruments, and neither one is the whole building.
+   */
+  hoveredFloor?: FloorId | null;
+  onFloorHover?: (id: FloorId, hovering: boolean) => void;
+  onFloorClick?: (id: FloorId) => void;
 }
 
 export function Shell({
@@ -474,6 +502,9 @@ export function Shell({
   basementOpen = false,
   enteredRoom,
   teardownFill = 1,
+  hoveredFloor = null,
+  onFloorHover,
+  onFloorClick,
 }: ShellProps) {
   const pal = usePalette();
   const reading = useReading();
@@ -500,6 +531,9 @@ export function Shell({
      the exhibit as a drawn member — the hidden-line register again. */
   const columnAlpha = spanningAlpha(reading, teardownFill);
   const writes = (a: number) => a >= SHADOW_FLOOR;
+  /* A half-drawn tower is not a control, and neither is one being undrawn —
+     the boot is a statement and the teardown is a farewell. */
+  const pickable = extrude > 0.85 && teardownFill >= 1 && !!onFloorClick;
 
   return (
     <group name="tower">
@@ -509,6 +543,7 @@ export function Shell({
         const slab = tower.slabs[lvl.id];
         const wall = tower.walls[lvl.id];
         const resin = lvl.slab === 'resin';
+        const hovered = hoveredFloor === lvl.id;
         return (
           <group key={lvl.id}>
             {slab && (
@@ -517,6 +552,23 @@ export function Shell({
                 geometry={slab}
                 castShadow={cast}
                 receiveShadow={cast}
+                onPointerOver={
+                  pickable
+                    ? (e) => {
+                        e.stopPropagation();
+                        onFloorHover?.(lvl.id, true);
+                      }
+                    : undefined
+                }
+                onPointerOut={pickable ? () => onFloorHover?.(lvl.id, false) : undefined}
+                onClick={
+                  pickable
+                    ? (e) => {
+                        e.stopPropagation();
+                        onFloorClick?.(lvl.id);
+                      }
+                    : undefined
+                }
               >
                 <meshStandardMaterial
                   color={resin ? pal.resin : pal.concrete}
@@ -525,7 +577,18 @@ export function Shell({
                   opacity={a}
                   depthWrite={writes(a)}
                 />
-                <InkEdges role="slab" />
+                {/* Hover is the signal edge — bible 08's one hover language,
+                    now spoken by the plate as well as by the plinth. Wrapped
+                    only when hovered: the teardown's blueprint ink comes down
+                    this same context, and a provider that always ran would
+                    overwrite it with `null` on every unhovered plate. */}
+                {hovered ? (
+                  <EdgeInkContext.Provider value={pal.signal}>
+                    <InkEdges role="slab" />
+                  </EdgeInkContext.Provider>
+                ) : (
+                  <InkEdges role="slab" />
+                )}
               </mesh>
             )}
             {wall && (
