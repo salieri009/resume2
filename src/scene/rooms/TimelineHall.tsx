@@ -9,6 +9,7 @@ import {
   formatMark,
   type SemesterWaypoint,
 } from '../../data/academic';
+import { floorY } from '../datum';
 import { DUR, EASE_INK } from '../motion';
 import { usePalette } from '../palette';
 import { TIMELINE_STOPS } from '../timelineStops';
@@ -305,7 +306,10 @@ export function TimelineHall({ subStop, onSelectStage, reducedMotion }: Timeline
   );
 
   return (
-    <group position={[0, 0.15, 0]}>
+    /* Seated on L1's plate. The 30 mm lift is the room's own clearance, not an
+       elevation: the exempt bases are authored half-sunk to local y = −0.02 and
+       must not disappear into the plate they stand on. */
+    <group position={[0, floorY('L1') + 0.03, 0]}>
       {/* The datum — one hairline tying all four stages */}
       <Line
         points={[v(-3.6, 1.55, 0), v(3.6, 1.55, 0)]}

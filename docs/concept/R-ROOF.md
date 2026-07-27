@@ -10,8 +10,21 @@ The building's massing holds the frame's lower third; above and around
 it, unbroken white — no grid visible at this height, no edge in frame:
 the void becomes fog by running out of references. Near the roof's
 center, plumb and facing the station, the identity plate on two short
-posts. Nothing else on the lid. The eye falls to the plate because it
-is the only thing left to read.
+posts. The eye falls to the plate because it is the only thing left to
+read.
+
+*(Revision B amendment. This sheet said "nothing else on the lid", and
+that was right for a building whose columns simply stopped at the roof.
+The section gained a crown — the twelve columns overshoot the deck and
+are gathered by an aluminium ring beam — and twelve bare stubs were the
+weakest thing in the frame. The crown stays, and it is not clutter here:
+at this station the ring reads as **a frame around the plate**, sky
+inside it, which serves "the only thing left to read" better than an
+empty deck did. What the sheet was protecting against is still law: no
+bench, no railing, no drawn edge to the fog. The lantern over the atrium
+is 450 mm, a rooflight lying close to its deck — at 1.1 m it was a
+penthouse, it stood nearer the camera than the plate and four times its
+width, and it is the reason the plate could not be read.)*
 
 ## Architecture
 
@@ -19,7 +32,7 @@ Plate: resin, door proportions 1.4 × 2.0 m on 40 mm posts, engraved in
 graphite: call sign small (`SALIERI · SITE 009`), the name full-width
 (JUNGWOOK VAN), the invitation and the one forward-looking line, then
 four addresses in full text (a plaque is read, not scanned), and at the
-foot the closing stamp `REVISION A · END OF SET`.
+foot the closing stamp `REVISION B · END OF SET`.
 
 ## Light / Mood
 

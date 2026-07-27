@@ -8,7 +8,7 @@ import { useSite } from '../building/SiteContext';
  * identification → vitals → narrative → results → door.
  */
 export function SpecPanel() {
-  const { room, lang, phase, returnLobby, setPrintOpen } = useSite();
+  const { room, lang, phase, returnLobby } = useSite();
   const t = STRINGS[lang];
 
   const projectKey = projectKeyOf(room);
@@ -141,9 +141,9 @@ export function SpecPanel() {
         <a className="site-btn" href={p.github} target="_blank" rel="noreferrer">
           GitHub
         </a>
-        <button type="button" className="site-btn site-btn-ghost" onClick={() => setPrintOpen(true)}>
-          {t.navDownload}
-        </button>
+        {/* No second résumé button. The stamp's is sticky and on screen at
+            every scroll position in every room — this one sat 1650 px below
+            it, saying the same thing. */}
       </footer>
     </aside>
   );

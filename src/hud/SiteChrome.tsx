@@ -1,8 +1,19 @@
 import type { Lang, Theme } from '../data/types';
 import { useSite } from '../building/SiteContext';
 
+/**
+ * Language and print, and nothing else.
+ *
+ * The `RÉSUMÉ` stamp used to sit here too, a few dozen pixels from the real
+ * résumé button in the title block — two controls, one `setPrintOpen(true)`,
+ * inside the same `.site-block-stamp`. REVISION C's title-block pass wrote that
+ * the résumé was "now a real button rather than one of five equal-weight
+ * micro-controls in the corner" and then left the micro-control where it was.
+ * Bible 07 names four HUD fixtures and adds "nothing else may join"; two doors
+ * to one room is the one thing a drawing sheet cannot be, which is undecided.
+ */
 export function SiteChrome() {
-  const { lang, setLang, theme, setTheme, setPrintOpen } = useSite();
+  const { lang, setLang, theme, setTheme } = useSite();
 
   return (
     <div className="site-chrome">
@@ -26,14 +37,6 @@ export function SiteChrome() {
         aria-label="Toggle theme"
       >
         {theme === 'light' ? 'INK' : 'PAPER'}
-      </button>
-      <button
-        type="button"
-        className="site-chrome-print"
-        aria-label="Résumé — print (2 pages, A4)"
-        onClick={() => setPrintOpen(true)}
-      >
-        RÉSUMÉ
       </button>
     </div>
   );

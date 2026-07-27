@@ -31,9 +31,9 @@ export function PlanFallback({ reason }: { reason: 'webgl' | 'mobile' | 'reduced
     <div className="site-plan">
       {showCover ? (
         <header className="site-plan-mast">
-          <p className="site-plan-kicker">SITE 009 · {PROFILE.alias} · REVISION A · PLAN VIEW</p>
-          <h1 className="site-plan-title">The Architecture of Software</h1>
-          <p className="site-plan-thesis">Software is not written. It is constructed.</p>
+          <p className="site-plan-kicker">SITE 009 · {PROFILE.alias} · REVISION C · PLAN VIEW</p>
+          <h1 className="site-plan-title">{t.siteTitle}</h1>
+          <p className="site-plan-thesis">{t.doctrine}</p>
 
           <dl className="site-plan-spec">
             <div>

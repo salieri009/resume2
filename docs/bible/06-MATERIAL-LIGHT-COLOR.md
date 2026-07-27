@@ -74,10 +74,14 @@ apart) but each pane remains a readable plane.
 ## The One Sky
 
 The site is lit once, for everything. A warm **key** from high south-east
-(scene direction ≈ [8, 14, 6], intensity ≈ 0.85) models every mass; a
-cool **fill** from the north-west (≈ [−6, 8, −4], ≈ 0.25) keeps shadowed
-faces legible; a generous ambient (≈ 0.72) holds the world's floor of
-brightness high, because a drawing is never underexposed. There are no
+(scene direction [8, 14, 6], intensity 0.66) models every mass; a
+cool **fill** from the north-west ([−6, 8, −4], 0.22) keeps shadowed
+faces legible; a generous ambient (0.62) holds the world's floor of
+brightness high, because a drawing is never underexposed. *(Revision B.1:
+the figures were ≈0.85 / ≈0.25 / ≈0.72 and are now stated exactly. They
+were rebalanced for the flat, untone-mapped pipeline, where the original
+values put upward faces over clip and authored tones stopped surviving to
+screen. Only the key casts.)* There are no
 other lights — no spotlights, no rim lights, no colored light, no
 per-room rigs — and the sun never moves. Rooms differ by *architecture*:
 what their walls admit, block, filter, and bounce.
@@ -97,7 +101,12 @@ running out of references.
 
 Shadow in SITE 009 is drawn, not dramatized. Every shadow is soft-edged,
 pale, and short — the shadow of a model on a studio table under diffuse
-skylights — and the doubled edge where key and fill disagree is welcome:
+skylights — and, for everything the *rooms* exhibit, the doubled edge
+where key and fill disagree is welcome: *(Revision B: the shell is lit by
+one real shadow-casting key and therefore throws a single edge. A second
+shadow map is the exception nobody authorised, and the doubling is not
+worth twice the budget — so read the doubled edge as a room signature
+rather than a building-wide one.)*
 it is the signature of the two-source truth. Shadows never approach
 black; their floor is a graphite-tinted gray. The catalogue of meaningful
 shadows the rooms rely on: the shadow gap (the model-maker's reveal,

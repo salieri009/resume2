@@ -33,24 +33,46 @@ reveal, the detail that says *assembled, not molded*. The roof plate returns
 to concrete, 120 mm, and oversails nothing: its edge lands flush on the
 wall line, a drawn section come true.
 
-**Wall.** The perimeter is four concrete walls, 120 mm thin — honest about
-being model walls, not bunker walls — rising 3.4 meters at full extrusion.
+**Wall.** The perimeter is concrete, 120 mm thin — honest about being model
+walls, not bunker walls. *(Revision B: "rising 3.4 meters at full extrusion"
+described a single-storey box, which was never what this chapter's own
+section called for. The perimeter now rises the full 24.1 m of the tower and
+is built as it is cast — an upstand band on each plate with piers on the
+column lines, open between. Four unbroken 24 m planes would be structurally
+honest and visually fatal: they would occlude the whole section from every
+station, and the eight slab edges the building exists to show could not be
+counted.)*
 They are unpierced except where the language demands: the south face
 surrenders more than half its length to the glass curtain; the north face
 carries the thesis wall on its inner side. Concrete here is matte,
 unpolished, the mid warm gray of `--concrete` (#C8C4BC), taking the key
 light flatly and holding shadow without ever going black.
 
-**Column.** Four columns of brushed aluminum, 220 mm square, stand 0.4
-meters inside each corner — inside, not at, so they read as structure that
-*chose* its position rather than furniture pushed to the walls. Aluminum is
+**Column.** Brushed aluminum, 220 mm square, standing 0.4 meters inside the
+footprint on every side — inside, not at, so they read as structure that
+*chose* its position rather than furniture pushed to the walls. *(Revision B:
+four corner columns could carry a 3.4 m box; they cannot carry a 24 m section,
+and four posts are an accident of a small building rather than a structural
+idea. There are now twelve, on the perimeter of a 1.8 × 2.6 m bay grid, and
+the repetition is the point — a colonnade is where a section of this height
+gets its rhythm. The grid's three interior intersections carry no column: at
+a six-metre depth the middle line is not an edge, and a column there would
+stand in the centre of every floor plate and pierce the exhibits on it.)*
+Aluminum is
 the machine metal of the palette (`--steel` family): its brushing runs
 vertically, it takes the key light as a soft lengthwise sheen rather than a
 hotspot, and it never mirrors. The columns are the only members that
 touch both the ground and the roof, and that continuity is visible.
 
 **Curtain.** The south face opens with a glass curtain, 55 percent of the
-facade's width, 70 percent of its height, seated on the ground slab. The
+facade's width, roughly 70 percent of its height, seated on the ground
+slab. *(Revision B.1: it runs the lobby floor to the third floor's
+ceiling — 74.5 % — and stops one storey short of the top on purpose. L4
+is the archive, and an archive is a vault: it closes, solid on all four
+faces. That gives the section the base / shaft / vault / crown it was
+missing, out of the program rather than out of decoration — "evidence
+accumulates floor by floor until only identity is left", and the last
+floor of evidence is the one that shuts.)* The
 glass is cool blue-gray, roughly a third opaque — present as a plane, honest
 as a material, never a frosted blur. It is the invitation: the one face of
 the building that lets the lobby's light out onto the paper.
@@ -74,7 +96,7 @@ Annotation follows drawing-office convention without exception. Labels are
 micro, uppercase, tracked wide, set in the graphite of the line they
 describe: room tags in the A-series (`A-101 · CROWD`), floor codes
 (`L0`–`L4`, `B1`, `B2`, `R`), and the corner stamps (`SITE 009`, `SALIERI`,
-`ORTHOGRAPHIC MODE`, `REVISION A`) that sit at the sheet's edges like a
+`ORTHOGRAPHIC MODE`, `REVISION B`) that sit at the sheet's edges like a
 title block that never left the page. Dimension strings — thin extension
 lines, ticks, a centered figure — may appear when a hover asks a spatial
 question, and the rare emphatic note may be drawn in `--blueprint`
@@ -115,8 +137,11 @@ differ in a building with one sun.
 
 The building reads at 1:100 — the scale of the working model on the studio
 table. The visitor's eye is a drone's eye over a maquette: close enough to
-read a 12-millimeter shadow gap, far enough to take the whole massing in
-one orthographic frame. Nothing is sized for a human hand, because no human
+read a 50-millimeter shadow gap, far enough to take the whole massing in
+one orthographic frame. *(Revision B: the reveal was specified at 12 mm
+for a 3.4 m box. At 24 m it is 50 mm — the same *reading* at the scale
+that now has to carry it, and the figure the shadow bias is tuned not to
+erase.)* Nothing is sized for a human hand, because no human
 hand enters the frame; everything is sized for the *reading* of structure,
 which is why members are thin, reveals are sharp, and labels are small but
 crisp.

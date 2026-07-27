@@ -72,7 +72,7 @@ surface is proportioned for its longest tenant.
 ## The Stamp System
 
 Identity appears only as stamps: `SITE 009` · `SALIERI` · `ORTHOGRAPHIC
-MODE` · `REVISION A` in the sheet's corners, `REVISION A · END OF SET` at
+MODE` · `REVISION B` in the sheet's corners, `REVISION B · END OF SET` at
 the roof, `EXEMPT · EXISTING STRUCTURE, RETAINED` in the hall, `SYS ·
 SALIERI009` in the cellar. A stamp is short, uppercase, monospaced,
 unpunctuated except for the interpunct, and never explains itself. The
@@ -88,9 +88,14 @@ reproduced at reduced solemnity elsewhere.
 The HUD is not an overlay on the drawing; it *is* the sheet's furniture,
 and it holds exactly four fixtures. **The title block** — the corner
 chrome: stamps in two corners; language (`EN · KO · JA`) and theme
-(`INK / PAPER`) controls and the `DOC` print control in the others, each
-drawn as a stamp that answers (signal on hover, current selection at full
-graphite, alternatives at half). **The key plan** — the floor rail along
+(`INK / PAPER`) controls and the `RÉSUMÉ` print control in the others,
+each drawn as a stamp that answers (signal on hover, current selection at
+full graphite, alternatives at half). *(Revision B.1: this control was
+specified as `DOC` and shipped as `RÉSUMÉ` — a rename made for
+discoverability, since the door leads to two résumé sheets and not to a
+document set, and recorded until now only in an archived plan for a dead
+application. The stamp system does not learn its vocabulary from a
+planning file; the rename is legislated here.)* **The key plan** — the floor rail along
 the left edge: the building's section as an index, floors in section
 order (R down to B2), rooms unfolding as A-series tags, the current
 location at heavy weight, unbuilt floors listed at half strength and

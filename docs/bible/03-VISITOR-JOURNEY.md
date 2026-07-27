@@ -13,7 +13,7 @@ breath, nothing happens. That breath matters: it is the pause of a drafter
 squaring up to a fresh sheet, and it tells the visitor the pace of this
 place before a single element appears. In the corners, almost too small to
 notice, the stamps fade in — `SITE 009`, `SALIERI`, `ORTHOGRAPHIC MODE`,
-`REVISION A` — the way a title block is already printed on the sheet before
+`REVISION B` — the way a title block is already printed on the sheet before
 the first line is drawn.
 
 ## The Boot — Ink, then Mass
@@ -27,11 +27,13 @@ tool made ceremonial: the visitor watches the exact gesture every drawing
 begins with, at a speed slow enough to savor and fast enough to promise
 this site respects their time.
 
-The moment the stroke closes its loop, the drawing stands up. The footprint
-extrudes — ground slab first as a plinth of concrete, then the four walls
-rising together, the resin plate lifting through them, the aluminum columns
-landing 0.4 meters inside the corners, the glass curtain condensing across
-the south face, the roof plate settling last like a lid checked twice. The
+The moment the stroke closes its loop, the drawing stands up — and it is
+built, not inflated. The twelve aluminum columns climb together out of the
+foundation, and each of the eight plates lands as the frame passes its
+level: B2, B1, the lobby, the timeline, the two laboratory floors, the
+archive, the roof. The cladding goes on last, over the final tenth — the
+curtain, its glazing bars, the rib piers, the crown. The visitor has read
+the whole program map before the building has finished standing up. The
 whole raising takes 1.8 seconds on the site's single ease — fast out of the
 ground, gently decelerating into place, no bounce, no overshoot; a
 building, not a jack-in-the-box. Then 0.35 seconds of stillness, held on
@@ -88,13 +90,37 @@ The floor rail is the visitor's key plan: floors stacked in section order —
 R at the top, L4, L2·L3, L1, L0, then B1, B2 below — each labeled with its
 code and program. Choosing a floor is choosing a drawing: the camera dollies
 to that floor's station, and floors that are not yet built (this is a
-working site; `REVISION A` promises revisions) are listed but disabled,
+working site; `REVISION B` promises revisions) are listed but disabled,
 their labels at half strength — honest scaffolding, never hidden. When a
 floor holds several rooms, its rooms unfold beneath it in the rail as
 A-series tags, and the hover language is everywhere the same: crosshair
 cursor over anything answerable, signal-blue heavy edge on the answering
 thing, a micro annotation naming what the eye is on — `ROOM · L2 ·
 PROJECT 01 · CROWD` — set like a leader note pointing off a detail.
+
+*(**Revision C amendment — the rail is drawn as the section it indexes.** The
+paragraph above describes a list, and a list is what it was: eight rows of
+equal height, so the double-height lobby indexed the same as the 1.4 m crown
+and the basements were merely *listed* below L0 rather than drawn below it.
+The one drawing in the site whose whole job was to state the section's
+proportions was the only one that did not.
+
+Every level now occupies its true share of the section, taken from the same
+`datum.ts` table the building is built from; the grade line is drawn where
+±0.000 actually falls, and the two basements hang beneath it. So the 3D's datum
+register and this gauge are **two key plans of one section**, drawing the same
+numbers in two media — which is what this chapter always claimed and what,
+until now, only one of them did.
+
+The rooms no longer unfold beneath their floor as a second list. A floor's
+exhibits ride its band as **stop ticks** — how many there are and which one you
+are at — with the current one named in a note under the gauge. The named
+sub-list and the ticks were two controls for one act. The rail is also on the
+sheet's right edge, in the title block, where a drawing keeps its index.
+
+None of this changes what it *is*: a `<nav>` of real buttons in section order,
+fully traversable by keyboard. The gauge is a way of drawing the list, not a
+replacement for it.)*
 
 ## Entering a Room
 

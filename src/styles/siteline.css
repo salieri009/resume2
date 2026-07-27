@@ -6,10 +6,48 @@
   --graphite: #2a2c2e;
   --graphite-mute: #6b6e72;
   --signal: #2f6bff; /* constitution token — interaction only */
+  /* The same pen, legible as lettering.
+     `--signal` is drawn at 3.98:1 on paper. As a *line* that clears WCAG's 3:1
+     for a non-text mark, so every border, rule, outline and wash keeps it. As
+     *text* it fails AA (4.5:1) — and it is the hover / active / current colour
+     of roughly twenty rules on the canonical print, i.e. every interactive
+     state a visitor reaches on the default theme. This is that hue taken three
+     steps down to 5.44:1 on paper and 4.95:1 on its own 12% wash: still the
+     checker's blue, now readable. The INK print's signal already measures 6:1
+     against the ink ground, so there it is the same colour. */
+  --signal-text: #2557d6;
   --concrete: #c8c4bc;
   --resin: #e8e6e1;
   --alum: #a8adb4;
   --line: #d0cec8;
+  /* The scale, made absolute (bible 07).
+     "Stamp < label < body < title. Nothing else exists; if a text cannot find
+     its size in four steps, the text is wrong." Measured before this pass, the
+     stylesheet held twenty-five distinct font-sizes and no type token at all —
+     every size written as a literal at its own call site, with pairs like
+     0.58/0.60 and 0.80/0.82 that no reader can tell apart and no author can
+     keep straight. The four steps below are the clusters that were already
+     carrying the sheet (0.62 × 13, 0.82 × 8, 0.72, 1.25); the other twenty-one
+     values were drift and are gone.
+
+     Title is the one step that grows: the drawn sheet had no display size
+     anywhere — its whole range was 8.6 px to 20 px, while the plan fallback,
+     which is the *reduced* experience, opened at 38 px. Rank inside this step
+     is carried by weight, case and tracking, the way a title block does it,
+     not by a fifth size. */
+  --t-stamp: 0.62rem;
+  --t-label: 0.72rem;
+  --t-body: 0.82rem;
+  --t-title: clamp(1.05rem, 1.5vw, 1.35rem);
+  /* The three exceptions, named so that they can be counted.
+     `--t-cover` is the plan fallback's masthead — that sheet is a cover, not a
+     drawing field, and a cover's title is its own register. `--t-mark` is the
+     in-scene caption plate, which is drawn over the model through drei's `Html`
+     and must hold a constant *pixel* size against a camera that zooms, so it
+     cannot be on a rem scale at all. */
+  --t-cover: clamp(1.55rem, 6vw, 2.35rem);
+  --t-mark: 9px;
+  --t-mark-sub: 8px;
   --ease-site: cubic-bezier(0.22, 1, 0.36, 1);
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Consolas, monospace;
@@ -21,6 +59,8 @@
   --graphite: #e6e4df;
   --graphite-mute: #9a9ca0;
   --signal: #4d8dff;
+  /* 6:1 on the ink ground unaided — the negative print needs no second pen. */
+  --signal-text: #4d8dff;
   --concrete: #3a3c40;
   --resin: #1a1b1d;
   --alum: #6a7078;
@@ -51,6 +91,21 @@ html[data-experience='siteline'] #root {
 }
 
 .site-app {
+  /* Sheet geometry — one set of numbers, read by the trim line, the drawing
+     field, the title-block column and (through `.site-field`) the camera. */
+  --sheet-pad: clamp(0.75rem, 1.5vw, 1.5rem);
+  --block-w: clamp(20rem, 26vw, 26rem);
+  /* The keynote column (REVISION C). A drawing sheet puts its keynotes beside
+     the drawing, not stacked under the title block — and measured, the field
+     was 77–85% empty paper while the title-block column overflowed by up to
+     482 px. The tower is 266 x 727: tall and thin, so the field's width was
+     the waste. Taking a column off its left costs the drawing nothing and
+     pays for every card. */
+  --keynote-w: clamp(16rem, 23vw, 21rem);
+  /* Which edges the two columns eat. The fold swaps them for the bottom. */
+  --field-left: calc(var(--keynote-w) + var(--sheet-pad) * 2);
+  --field-right: calc(var(--block-w) + var(--sheet-pad) * 2);
+  --field-bottom: var(--sheet-pad);
   position: relative;
   width: 100vw;
   height: 100vh;
@@ -66,12 +121,31 @@ html[data-experience='siteline'] #root {
   top: 0;
   z-index: 100;
   padding: 0.5rem 0.75rem;
-  background: var(--signal);
-  color: #fff;
+  /* White on the raw signal measured 4.5:1 on paper and 3.2:1 in the INK print
+     — the first control a keyboard visitor ever reaches, failing AA on one of
+     the two themes. The sheet's own ground reads against both signals (5.44:1
+     and 6:1), and it is the more honest pairing anyway: paper on the pen. */
+  background: var(--signal-text);
+  color: var(--paper);
 }
 .site-skip:focus {
   left: 0.75rem;
   top: 0.75rem;
+}
+
+/* Announced, never drawn. The site's feedback for travel is the camera move
+   itself; this is the same information for anyone not watching it. Clipped
+   rather than `display: none` — a hidden live region announces nothing. */
+.site-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* In-scene micro captions (CaptionPlate) — drafting mono, interpunct grammar */
@@ -91,7 +165,7 @@ html[data-experience='siteline'] #root {
   /* Paper chip so drafting labels stay legible over busy mesh / glass */
   padding: 3px 6px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--t-mark);
   letter-spacing: 0.09em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -109,7 +183,7 @@ html[data-experience='siteline'] #root {
   border-top: 0;
 }
 .site-caption--note {
-  color: var(--signal);
+  color: var(--signal-text);
   border-color: color-mix(in srgb, var(--signal) 55%, transparent);
   border-left: 2px solid var(--signal);
   padding-left: 6px;
@@ -141,7 +215,7 @@ html[data-experience='siteline'] #root {
 }
 .site-caption--wrap span:not(:first-child) {
   font-weight: 400;
-  font-size: 8px;
+  font-size: var(--t-mark-sub);
   letter-spacing: 0.05em;
   opacity: 0.88;
   border-top: 0;
@@ -184,7 +258,7 @@ html[data-experience='siteline'] #root {
 }
 .site-end-stamp {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--t-label);
   letter-spacing: 0.14em;
   color: var(--graphite);
   padding: 0.45rem 0.75rem;
@@ -206,6 +280,265 @@ html[data-experience='siteline'] #root {
   background: var(--paper);
 }
 
+/* ── The sheet ──────────────────────────────────────────────────────────────
+   Until Revision C the viewport was a model with four overlays floating over
+   it: rail hard left, chrome top right, title block top left, panel bottom
+   right. That costs 640 px of width at every viewport and, worse, the camera
+   knew nothing about it — `fitHeight` divided the *window's* height, so the
+   building was centred in the window and therefore sat under whichever plate
+   happened to be widest. At 768 px the model's share of the width was 128 px.
+
+   A drawing does not work that way. It has a trim line, a field, and a title
+   block along one edge, and everything that is not the drawing lives in the
+   title block. So: `.site-field` is an empty marker the camera measures and
+   composes against (see `scene/field.ts`), and `.site-block` is the column
+   every plate now flows into. Below 1100 px the sheet folds — field on top,
+   title block along the bottom — which is what a real sheet does when the
+   paper is narrow, and is the first thing ever defined for 768–1100 px.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* The trim line. Under the column and the plates, over the model. */
+.site-app[data-sheet='drawn']::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--sheet-pad) / 2);
+  z-index: 3;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.site-field {
+  position: absolute;
+  top: var(--sheet-pad);
+  left: var(--field-left);
+  right: var(--field-right);
+  bottom: var(--field-bottom);
+  pointer-events: none;
+}
+
+/* No keynotes, no column: the drawing takes the whole width back. React is the
+   authority on whether the column exists (`wideSheet`, gated at `KEYNOTE_MIN`),
+   so the attribute it writes is what hides it — never a second media query that
+   could drift out of step with the one deciding whether it was rendered. */
+.site-app[data-keynotes='off'] {
+  --field-left: var(--sheet-pad);
+}
+.site-app[data-keynotes='off'] .site-keynotes {
+  display: none;
+}
+
+/* The keynote column — the sheet index, at the drawing's own eye level. */
+.site-keynotes {
+  position: absolute;
+  top: var(--sheet-pad);
+  left: var(--sheet-pad);
+  bottom: var(--sheet-pad);
+  width: var(--keynote-w);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  pointer-events: auto;
+}
+
+/* In plan mode there is no sheet — the fallback is one — so the wrapper leaves
+   no box behind and the chrome keeps the positions it has always had. */
+.site-block,
+.site-block-stamp {
+  display: contents;
+}
+
+.site-app[data-sheet='drawn'] .site-block {
+  position: absolute;
+  top: var(--sheet-pad);
+  right: var(--sheet-pad);
+  bottom: var(--sheet-pad);
+  width: var(--block-w);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* One scroll region, not four (REVISION C).
+     The column holds identity, work, thesis and gauge, and at 900 px that is
+     about 150 px more than it has. Sharing the deficit between cells is the
+     wrong answer — it squeezed the work index to 116 px, which is the one
+     plate the whole revision exists to show. So the column scrolls as a sheet
+     does, with the stamp pinned: what sits above the fold is the identity and
+     the work, which is exactly the six-second read. */
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* The plate is paper all the way across; the wheel must not fall through the
+     gaps between cells onto the model behind it. Nothing is under the column
+     anyway — the drawing is composed inside `.site-field`. */
+  pointer-events: auto;
+}
+.site-app[data-sheet='drawn'] .site-block > * {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.site-app[data-sheet='drawn'] .site-block-stamp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Name, role, qualification and the résumé stay put while the work scrolls
+     past them — the one thing a recruiter should never have to hunt back for. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 0.4rem;
+  background: var(--paper);
+}
+
+/* The plates stop placing themselves; the column places them. */
+.site-app[data-sheet='drawn'] .site-chrome,
+.site-app[data-sheet='drawn'] .site-titleblock,
+.site-app[data-sheet='drawn'] .site-rail,
+.site-app[data-sheet='drawn'] .site-main,
+.site-app[data-sheet='drawn'] .site-lobby,
+.site-app[data-sheet='drawn'] .site-spec {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  z-index: auto;
+}
+.site-app[data-sheet='drawn'] .site-chrome {
+  justify-content: flex-end;
+}
+.site-app[data-sheet='drawn'] .site-rail {
+  /* The rail's padding was clearance for the corner stamps it used to sit
+     under. In the column nothing is above it but the title block. */
+  padding: 0;
+  overflow: visible;
+}
+.site-app[data-sheet='drawn'] .site-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: visible;
+}
+/* The room's spec sheet is the drawing and takes the slack; the lobby thesis
+   is a note and takes its own height. Before the hiring pass the thesis carried the
+   degree block and both CTAs and stretching it was right — it is three lines
+   now, and a three-line note stretched to 500 px is a plate of whitespace. */
+/* Both take their own height — the column is what scrolls now. */
+.site-app[data-sheet='drawn'] .site-spec,
+.site-app[data-sheet='drawn'] .site-lobby {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* The leader note stays over the drawing, so it sits inside the field rather
+   than the window — the one plate that is deliberately not in the column. */
+.site-app[data-sheet='drawn'] .site-anno {
+  left: var(--sheet-pad);
+  right: var(--field-right);
+  bottom: calc(var(--field-bottom) + 0.75rem);
+  width: fit-content;
+  max-width: min(28rem, 100%);
+  margin-inline: auto;
+  transform: none;
+}
+
+/* The fold. Two columns of paper become two rows of it.
+   ─────────────────────────────────────────────────────────────────────────────
+   THIS WIDTH IS DECLARED TWICE. It must equal `FOLD_MAX` in
+   `src/building/SiteContext.tsx`. Below it the sheet folds and the drawing
+   takes the top band; above it the title block is a side column and the field
+   is the portrait rectangle a 1 : 2.7 tower actually wants. Change both or
+   neither — a fold that disagrees with the constant puts the title block in a
+   row while the geometry still reserves a column for it.
+   ───────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .site-app {
+    /* A folded sheet gives the title block a deeper strip than a side column
+       needs to be wide — it has to hold the same four cells in a third of the
+       height, and a gauge squeezed under 15rem loses the basement. */
+    --block-h: clamp(17rem, 35vh, 21rem);
+    --field-left: var(--sheet-pad);
+    --field-right: var(--sheet-pad);
+    --field-bottom: calc(var(--block-h) + var(--sheet-pad) * 2);
+  }
+  /* A folded sheet has one edge to spend and the title block has it. The
+     sheet index survives as the strip in the stamp, which is the same list
+     with the titles dropped — see `WorkIndex`. */
+  .site-keynotes {
+    display: none;
+  }
+  .site-app[data-sheet='drawn'] .site-block {
+    top: auto;
+    left: var(--sheet-pad);
+    right: var(--sheet-pad);
+    width: auto;
+    height: var(--block-h);
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.65rem;
+    /* A row cannot scroll as one sheet, so here the cells scroll themselves. */
+    overflow: hidden;
+  }
+  /* Identity and controls share one cell, the way they share one corner of a
+     real title block. */
+  .site-app[data-sheet='drawn'] .site-block-stamp {
+    /* Wide enough that the qualification does not wrap to three lines and push
+       the résumé button — the one thing a recruiter takes away — out of the
+       cell and behind a scroll. */
+    flex: 0 0 16rem;
+    overflow: auto;
+    /* Nothing to stick to in a row — the stamp is already a fixed cell. */
+    position: static;
+    padding-bottom: 0;
+    background: none;
+  }
+  .site-app[data-sheet='drawn'] .site-block-stamp > * {
+    pointer-events: auto;
+    flex: 0 0 auto;
+  }
+  /* Ranged right against the sheet's edge in the column; against its own cell
+     in the fold, where there is no edge to sit on. */
+  .site-app[data-sheet='drawn'] .site-chrome {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  /* The fold reads left to right, so the gauge sits beside the stamp and the
+     content takes the rest — the column's stamp → work → gauge ranking is a
+     vertical one and does not survive being turned on its side. */
+  .site-app[data-sheet='drawn'] .site-rail {
+    flex: 0 0 13rem;
+    order: 2;
+    overflow: visible;
+  }
+  .site-app[data-sheet='drawn'] .site-main {
+    order: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  /* The brand card names the drawing, and in the fold the title block naming
+     the drawing is the cell immediately to its left. One of them has to go,
+     and the gauge needs the height more than the sheet needs it twice. */
+  .site-app[data-sheet='drawn'] .site-rail-brand {
+    display: none;
+  }
+  .site-app[data-sheet='drawn'] .site-rail-key {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  /* Same 26rem floor as the column — a folded sheet is not a reason for the
+     crown row to stop being a target, so the cell scrolls instead. */
+  .site-app[data-sheet='drawn'] .site-rail-gauge {
+    font-size: var(--t-stamp);
+  }
+  .site-app[data-sheet='drawn'] .site-main {
+    flex: 1 1 auto;
+  }
+}
+
 .site-anno {
   position: absolute;
   left: 50%;
@@ -215,9 +548,9 @@ html[data-experience='siteline'] #root {
   max-width: min(28rem, calc(100vw - 2rem));
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--signal);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.08em;
   text-align: center;
   background: color-mix(in srgb, var(--paper) 96%, transparent);
@@ -234,7 +567,7 @@ html[data-experience='siteline'] #root {
   flex-direction: column;
   gap: 0.15rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   line-height: 1.25;
   color: var(--graphite-mute);
@@ -278,10 +611,18 @@ html[data-experience='siteline'] #root {
   top: 4.85rem;
   left: 1.25rem;
   z-index: 8;
-  padding-top: 0.5rem;
+  /* The plate the rest of the chrome already uses (see .site-rail-brand).
+     Until Revision B this field had a rule above it and nothing behind it,
+     which was legible only because the building was a low box that never
+     reached the corner. A 24 m section fills the frame at every station, and
+     the architect's name and contact links were being read against columns.
+     A title block on a drawing sits on the sheet, not on the building. */
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.65rem 0.55rem;
   border-top: 2px solid var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   line-height: 1.35;
   pointer-events: none;
@@ -293,38 +634,74 @@ html[data-experience='siteline'] #root {
 .site-titleblock p {
   margin: 0;
 }
+/* The ranking, in one place. Eighty per cent of a recruiter's first six
+   seconds lands on six items and three of them are here, so they are set in
+   descending weight — name, specialization, qualification — rather than the
+   single muted 0.62 rem this whole field used to share. */
+/* The top step, and the loudest thing on the sheet.
+   REVISION C set out to stop the sheet spending a recruiter's six seconds on a
+   slogan, and half-landed: it moved the name above the thesis in reading order
+   but left it at 0.92 rem against the thesis's 1.15 rem, so the slogan was
+   still 25% larger than the person. Both now sit in the title step; the name
+   takes the step's weight, case and tracking, which is how a title block ranks
+   an architect against a project name — not with a fifth size. */
 .site-titleblock-name {
-  font-size: 0.68rem;
+  margin: 0;
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: 1.15;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite);
 }
 .site-titleblock-role {
-  margin-top: 0.1rem;
-  text-transform: uppercase;
+  margin-top: 0.15rem;
+  font-size: var(--t-label);
+  letter-spacing: 0.1em;
+  color: var(--graphite);
+}
+.site-titleblock-degree {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-stamp);
+  line-height: 1.5;
   color: var(--graphite-mute);
 }
 .site-titleblock-links {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
 }
+/* The résumé, as a control rather than as the fifth of five equal micro-
+   buttons in the corner. It is the one thing a recruiter takes away. */
+.site-titleblock-print {
+  pointer-events: auto;
+  width: 100%;
+  margin-top: 0.5rem;
+}
 .site-titleblock-links a {
   pointer-events: auto;
+  /* 14 px tall as authored. These are a row of controls, not links inside a
+     sentence, so SC 2.5.8's inline exception is not really theirs to claim —
+     the padding takes them to 24 without changing the type. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   color: var(--graphite);
   text-decoration: none;
   border-bottom: 1px solid var(--line);
   transition: color 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
 }
 .site-titleblock-links a:hover {
-  color: var(--signal);
+  color: var(--signal-text);
   border-bottom-color: var(--signal);
 }
 .site-titleblock-links a:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 
 /* Chrome */
@@ -337,7 +714,7 @@ html[data-experience='siteline'] #root {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
 }
 .site-chrome-langs {
@@ -346,8 +723,7 @@ html[data-experience='siteline'] #root {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
 .site-chrome-langs button,
-.site-chrome-theme,
-.site-chrome-print {
+.site-chrome-theme {
   appearance: none;
   background: transparent;
   border: none;
@@ -359,23 +735,20 @@ html[data-experience='siteline'] #root {
   transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site);
 }
 .site-chrome-langs button:hover,
-.site-chrome-theme:hover,
-.site-chrome-print:hover {
+.site-chrome-theme:hover {
   color: var(--graphite);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
 }
 .site-chrome-langs button.is-active {
-  color: var(--signal);
+  color: var(--signal-text);
   background: color-mix(in srgb, var(--paper) 82%, var(--signal) 18%);
 }
-.site-chrome-theme,
-.site-chrome-print {
+.site-chrome-theme {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
 .site-chrome-langs button:focus-visible,
-.site-chrome-theme:focus-visible,
-.site-chrome-print:focus-visible {
+.site-chrome-theme:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
 }
@@ -424,103 +797,197 @@ html[data-experience='siteline'] #root {
 .site-rail-title {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 .site-rail-code {
   display: block;
-  margin-top: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   color: var(--graphite-mute);
 }
-.site-rail-floors {
+/* ── The section gauge ──────────────────────────────────────────────────────
+   Eight bands at their true proportions, crown at the top, foundation at the
+   bottom, drawn against a spine. Nothing here states a height: every band
+   reads `--top` and `--h` from `levelBand()`, so the gauge cannot drift out of
+   agreement with the building the way eight equal rows had.               */
+.site-rail-key {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.site-rail-gauge {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  /* The crown is 1.4 m of 24.1 — 5.81% of the gauge — so the whole gauge has
+     to clear 413 px for that band to be a 24 px target. Measured at 900 px it
+     was 414 and passed; at 760 it fell to 20 px and at 680 to 18. Proportion
+     is the gauge's whole claim, so the floor goes under the gauge rather than
+     under the band, and the rail scrolls when the column is short. */
+  height: 26rem;
+  flex: 0 0 auto;
+  /* A plate, like the title block and the brand card — the gauge is drawn on
+     the sheet, not on the building. Half-transparent bands over the model made
+     it a wash the columns showed through. */
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
 }
-.site-rail-floors > li > button {
+.site-rail-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--top) * 100%);
+  height: calc(var(--h) * 100%);
+}
+.site-rail-level > button {
   appearance: none;
   width: 100%;
+  height: 100%;
   display: flex;
   gap: 0.65rem;
-  align-items: baseline;
-  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  align-items: center;
+  background: none;
   border: none;
-  border-left: 1px solid var(--line);
-  padding: 0.35rem 0.5rem;
+  /* The slab. Each band's top edge is the plate it hangs from, which is why
+     the gauge reads as a section rather than as a list with rules in it. */
+  border-top: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  padding: 0 0.5rem;
   cursor: pointer;
   color: var(--graphite-mute);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.06em;
   text-align: left;
-  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
+  overflow: hidden;
+  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site),
+    border-left-color 0.2s var(--ease-site);
 }
-.site-rail-floors > li > button:hover:not(:disabled),
-.site-rail-floors > li > button:focus-visible:not(:disabled) {
+.site-rail-level > button:hover:not(:disabled),
+.site-rail-level > button:focus-visible:not(:disabled) {
   color: var(--graphite);
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
   border-left-color: var(--signal);
 }
-.site-rail-floors > li > button:focus-visible {
+.site-rail-level > button:focus-visible {
   outline: 1px solid var(--signal);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
-.site-rail-floors > li.is-active > button {
+.site-rail-level.is-active > button {
   border-left-color: var(--signal);
   color: var(--graphite);
-  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  background: color-mix(in srgb, var(--paper) 92%, var(--signal) 8%);
 }
-.site-rail-floors > li > button:disabled {
+.site-rail-level > button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
+.site-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .site-rail-id {
   min-width: 1.5rem;
-  color: var(--signal);
+  color: var(--signal-text);
 }
-.site-rail-rooms {
-  list-style: none;
-  margin: 0.25rem 0 0.5rem 1.1rem;
-  padding: 0.15rem 0.35rem;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+
+/* Grade. The one line on the gauge that is not a floor — it is the sheet, and
+   the reason two of the eight bands hang beneath it. */
+.site-rail-gauge::after {
+  content: '';
+  position: absolute;
+  left: -0.4rem;
+  right: 0;
+  top: calc(var(--grade) * 100%);
+  border-top: 1px solid var(--graphite);
+  pointer-events: none;
 }
-.site-rail-rooms button {
-  appearance: none;
-  background: none;
-  border: none;
-  padding: 0.25rem 0.15rem;
+.site-rail-grade {
+  position: absolute;
+  right: 0.4rem;
+  top: calc(var(--grade) * 100%);
+  transform: translateY(-100%);
+  padding-bottom: 0.1rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  font-size: var(--t-stamp);
+  letter-spacing: 0.1em;
   color: var(--graphite-mute);
+  pointer-events: none;
+}
+
+/* Stop ticks — the exhibits on the floor you are standing on, in the order you
+   would walk past them, riding the band they belong to. */
+.site-rail-stops {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* The mark is 8 px; the target is 24. WCAG 2.2 SC 2.5.8 asks for 24 x 24 and
+   these shipped at 8 x 8 — while being the only control for choosing between
+   two exhibits on a floor. The square is drawn by a pseudo-element so the
+   padding can carry the hit area without the drawing getting heavier. */
+.site-rail-stops button {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
   cursor: pointer;
-  width: 100%;
-  text-align: left;
-  transition: color 0.2s var(--ease-site);
 }
-.site-rail-rooms button:hover:not(:disabled),
-.site-rail-rooms button:focus-visible:not(:disabled) {
-  color: var(--graphite);
+.site-rail-stops button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--graphite-mute);
+  transition: background 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
 }
-.site-rail-rooms button.is-room-active {
-  color: var(--signal);
+.site-rail-stops button:hover:not(:disabled)::after {
+  border-color: var(--signal);
 }
-.site-rail-rooms button:disabled {
-  opacity: 0.4;
+.site-rail-stops button.is-stop-active::after {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+.site-rail-stops button:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
 }
-.site-rail-rooms button:focus-visible {
+.site-rail-stops button:focus-visible {
   outline: 1px solid var(--signal);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+/* The note hangs off the bottom of the gauge, sharing its edge — one plate in
+   two parts, the way a drawing's key and its note are one thing. */
+.site-rail-stop-note {
+  margin: 0;
+  padding: 0.3rem 0.5rem 0.35rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  letter-spacing: 0.1em;
+  color: var(--graphite-mute);
 }
 
 /* Lobby thesis */
@@ -557,7 +1024,7 @@ html[data-experience='siteline'] #root {
 .site-lobby-kicker {
   margin: 0 0 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -565,17 +1032,23 @@ html[data-experience='siteline'] #root {
 .site-lobby-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  /* Was clamp(1.55rem, 3vw, 2.2rem), then 1.15 rem — twice over the largest
+     type on the sheet, spent on a slogan while the architect's name sat below
+     it. Both now share the title step and the ranking is carried the way a
+     title block carries it: the name is uppercase, tracked and semibold, the
+     thesis is the reading voice at its normal weight. The premise is still the
+     first thing the boot inks; it is no longer the first thing read. */
+  font-size: var(--t-title);
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   color: var(--graphite);
 }
 .site-lobby-sub {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
   color: var(--graphite-mute);
-  font-size: 0.92rem;
+  font-size: var(--t-body);
 }
 .site-plan-actions {
   display: flex;
@@ -599,13 +1072,13 @@ html[data-experience='siteline'] #root {
 }
 .site-spec-pair-p {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   color: var(--graphite);
 }
 .site-spec-pair-s {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.8rem;
+  font-size: var(--t-body);
   color: var(--graphite-mute);
 }
 .site-spec-next {
@@ -616,7 +1089,7 @@ html[data-experience='siteline'] #root {
 .site-lobby-role {
   margin: 0.7rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite);
@@ -626,7 +1099,7 @@ html[data-experience='siteline'] #root {
 }
 .site-lobby-tag {
   margin: 0.75rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.4;
   color: var(--graphite);
 }
@@ -640,9 +1113,14 @@ html[data-experience='siteline'] #root {
   border-top: 1px solid var(--line);
 }
 .site-lobby-more > summary {
+  /* 13 px tall as authored — WCAG 2.2 SC 2.5.8 wants 24. The padding carries
+     the target; the type stays the size it was. */
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -653,18 +1131,18 @@ html[data-experience='siteline'] #root {
 }
 .site-lobby-more > summary:hover,
 .site-lobby-more > summary:focus-visible {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-lobby-about {
   margin: 0.45rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
 .site-lobby-name {
   margin: 0.55rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
   color: var(--graphite-mute);
 }
@@ -673,6 +1151,145 @@ html[data-experience='siteline'] #root {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* ── The drawing index ──────────────────────────────────────────────────────
+   Five sheets, one row each: code, shipped state, title, stack. The row is the
+   door. A recruiter answers "what did you build / why / what happened" here or
+   they do not answer it at all — before this the most specific thing the first
+   screen said about the work was "L2 · Laboratories".                      */
+.site-work {
+  pointer-events: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
+  padding: 0.55rem 0.65rem 0.6rem;
+  flex: 0 0 auto;
+}
+.site-work-head {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--graphite-mute);
+}
+.site-work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.site-work-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.site-work-list button {
+  appearance: none;
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 0.4rem 0.3rem 0.45rem 0.4rem;
+  cursor: pointer;
+  color: inherit;
+  transition: background 0.2s var(--ease-site), border-left-color 0.2s var(--ease-site);
+}
+.site-work-list button:hover,
+.site-work-list button:focus-visible {
+  background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
+  border-left-color: var(--signal);
+}
+.site-work-list button:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: -1px;
+}
+.site-work-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.site-work-code {
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  letter-spacing: 0.14em;
+  color: var(--signal-text);
+}
+.site-work-badge {
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  letter-spacing: 0.08em;
+  color: var(--graphite-mute);
+  white-space: nowrap;
+}
+.site-work-title {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--font-display);
+  font-size: var(--t-body);
+  line-height: 1.25;
+  color: var(--graphite);
+}
+.site-work-stack {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--graphite-mute);
+}
+
+/* The sheet strip — the index's second form, riding in the sticky stamp so
+   every project is one click from every other at any scroll position. */
+.site-sheets {
+  pointer-events: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--graphite);
+  padding: 0.3rem 0.35rem;
+}
+.site-sheets ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.25rem;
+}
+.site-sheets li {
+  flex: 1 1 0;
+}
+.site-sheets button {
+  appearance: none;
+  width: 100%;
+  /* WCAG 2.5.8 wants 24 px; a sheet tab is a primary control, so it gets 28. */
+  min-height: 1.75rem;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--t-stamp);
+  letter-spacing: 0.1em;
+  color: var(--graphite-mute);
+  transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site),
+    border-color 0.2s var(--ease-site);
+}
+.site-sheets button:hover:not(.is-here) {
+  color: var(--graphite);
+  border-color: var(--signal);
+}
+.site-sheets button.is-here {
+  color: var(--paper);
+  background: var(--graphite);
+  border-color: var(--graphite);
+  cursor: default;
+}
+.site-sheets button:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: 1px;
 }
 
 /* Spec panel */
@@ -702,7 +1319,7 @@ html[data-experience='siteline'] #root {
 .site-spec-sheet {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -710,13 +1327,13 @@ html[data-experience='siteline'] #root {
 .site-spec-title {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   color: var(--graphite);
 }
 .site-spec-sub {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--t-body);
   color: var(--graphite-mute);
 }
 .site-spec-close {
@@ -725,7 +1342,7 @@ html[data-experience='siteline'] #root {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   color: var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   padding: 0.35rem 0.5rem;
   cursor: pointer;
@@ -735,7 +1352,7 @@ html[data-experience='siteline'] #root {
 .site-spec-close:hover,
 .site-spec-close:focus-visible {
   border-color: var(--signal);
-  color: var(--signal);
+  color: var(--signal-text);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
 }
 .site-spec-close:focus-visible {
@@ -745,12 +1362,12 @@ html[data-experience='siteline'] #root {
 .site-spec-lead,
 .site-spec-overview {
   margin: 0.9rem 0 0;
-  font-size: 0.88rem;
+  font-size: var(--t-body);
   line-height: 1.5;
 }
 .site-spec-overview {
   color: var(--graphite-mute);
-  font-size: 0.82rem;
+  font-size: var(--t-body);
 }
 /* Vitals as an F3 tabular spec — key | value rows, hairline-ruled */
 .site-spec-meta {
@@ -769,22 +1386,22 @@ html[data-experience='siteline'] #root {
   margin: 0;
   padding-top: 0.12rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   color: var(--graphite-mute);
   text-transform: uppercase;
 }
 .site-spec-meta dd {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.4;
   color: var(--graphite);
   overflow-wrap: anywhere;
 }
 .site-spec-meta a {
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
 }
@@ -838,19 +1455,19 @@ html[data-experience='siteline'] #root {
 .site-spec-card-trade {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite);
 }
 .site-spec-card--door .site-spec-card-trade {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-spec--roof .site-spec-card--door {
   padding: 0.55rem 0.75rem;
 }
 .site-spec-card-body {
   margin: 0.4rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.45;
   color: var(--graphite);
 }
@@ -858,7 +1475,7 @@ html[data-experience='siteline'] #root {
 .site-spec-card-gauge {
   margin: 0.35rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
   line-height: 1.4;
   color: var(--graphite-mute);
@@ -875,9 +1492,9 @@ html[data-experience='siteline'] #root {
   min-height: 2.25rem;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 96%, transparent);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   text-decoration: none;
   cursor: pointer;
@@ -887,7 +1504,7 @@ html[data-experience='siteline'] #root {
 .site-spec-serve:focus-visible {
   border-color: var(--signal);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-spec-serve:focus-visible {
   outline: 1px solid var(--signal);
@@ -924,7 +1541,7 @@ html[data-experience='siteline'] #root {
   justify-content: center;
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--t-body);
   color: var(--graphite);
 }
 .site-riser-main {
@@ -940,7 +1557,7 @@ html[data-experience='siteline'] #root {
   margin: 0;
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   letter-spacing: 0.05em;
   color: var(--graphite);
 }
@@ -948,7 +1565,7 @@ html[data-experience='siteline'] #root {
   margin: 0;
   flex: none;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--t-label);
   letter-spacing: 0.02em;
   color: var(--graphite);
   white-space: nowrap;
@@ -956,14 +1573,14 @@ html[data-experience='siteline'] #root {
 .site-riser-desc {
   margin: 0.35rem 0 0;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite);
 }
 .site-riser-tools {
   margin: 0.3rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: var(--t-label);
   letter-spacing: 0.02em;
   line-height: 1.5;
   color: var(--graphite-mute);
@@ -977,9 +1594,9 @@ html[data-experience='siteline'] #root {
   min-height: 2.1rem;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 96%, transparent);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.06em;
   white-space: nowrap;
   text-decoration: none;
@@ -999,13 +1616,13 @@ html[data-experience='siteline'] #root {
 .site-spec-bullets {
   margin: 0.9rem 0 0;
   padding-left: 1.1rem;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.45;
 }
 .site-spec-label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1024,9 +1641,16 @@ html[data-experience='siteline'] #root {
   gap: 0.5rem;
 }
 .site-spec-receipts a {
-  color: var(--signal);
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  /* "PRs" is three characters wide — 20 px, short of the 24 the criterion
+     asks for in both axes. */
+  min-width: 1.5rem;
+  justify-content: center;
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
 }
@@ -1052,17 +1676,20 @@ html[data-experience='siteline'] #root {
   background: var(--graphite);
   color: var(--paper);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.08em;
   text-decoration: none;
   cursor: pointer;
   transition: background 0.25s var(--ease-site), color 0.25s var(--ease-site), border-color 0.25s var(--ease-site);
 }
+/* Filled with the readable pen for the same reason the skip link is: white on
+   the raw signal is 4.5:1 on paper and 3.2:1 in INK, and this is the résumé
+   button — the one control the whole hiring pass exists to deliver. */
 .site-btn:hover,
 .site-btn:focus-visible {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: #fff;
+  background: var(--signal-text);
+  border-color: var(--signal-text);
+  color: var(--paper);
 }
 .site-btn:focus-visible {
   outline: 1px solid var(--signal);
@@ -1075,9 +1702,9 @@ html[data-experience='siteline'] #root {
 }
 .site-btn-ghost:hover,
 .site-btn-ghost:focus-visible {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: #fff;
+  background: var(--signal-text);
+  border-color: var(--signal-text);
+  color: var(--paper);
 }
 
 /* Plan fallback */
@@ -1105,7 +1732,7 @@ html[data-experience='siteline'] #root {
 .site-plan-kicker {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1115,7 +1742,7 @@ html[data-experience='siteline'] #root {
   font-family: var(--font-display);
   font-style: normal;
   font-weight: 600;
-  font-size: clamp(1.55rem, 6vw, 2.35rem);
+  font-size: var(--t-cover);
   line-height: 1.05;
   letter-spacing: -0.01em;
   color: var(--graphite);
@@ -1124,7 +1751,7 @@ html[data-experience='siteline'] #root {
 .site-plan-thesis {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--t-title);
   line-height: 1.4;
   color: var(--graphite-mute);
 }
@@ -1143,7 +1770,7 @@ html[data-experience='siteline'] #root {
 .site-plan-spec dt {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite-mute);
   padding-top: 0.15rem;
@@ -1151,7 +1778,7 @@ html[data-experience='siteline'] #root {
 .site-plan-spec dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--t-label);
   line-height: 1.45;
   color: var(--graphite);
   overflow-wrap: anywhere;
@@ -1163,13 +1790,13 @@ html[data-experience='siteline'] #root {
   border-bottom: 1px solid var(--line);
 }
 .site-plan-spec dd a:hover {
-  color: var(--signal);
+  color: var(--signal-text);
   border-bottom-color: var(--signal);
 }
 .site-plan-spec dd a:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-actions {
   display: flex;
@@ -1190,7 +1817,7 @@ html[data-experience='siteline'] #root {
 .site-plan-more > summary {
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1203,7 +1830,7 @@ html[data-experience='siteline'] #root {
   margin: 0.5rem 0 0;
   max-width: 36rem;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
@@ -1216,7 +1843,7 @@ html[data-experience='siteline'] #root {
 .site-plan-index-label {
   margin: 0 0 0.6rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1243,23 +1870,23 @@ html[data-experience='siteline'] #root {
 }
 .site-plan-key-id {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.06em;
   min-width: 2rem;
 }
 .site-plan-key-label {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
 }
 .site-plan-key-head:hover,
 .site-plan-key-head:focus-visible {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-floor.is-active .site-plan-key-id {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-rooms {
   list-style: none;
@@ -1279,7 +1906,7 @@ html[data-experience='siteline'] #root {
   padding: 0.2rem 0.1rem;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   color: var(--graphite-mute);
   white-space: nowrap;
   transition: color 0.2s var(--ease-site);
@@ -1289,14 +1916,14 @@ html[data-experience='siteline'] #root {
   color: var(--graphite);
 }
 .site-plan-key-rooms button.is-room-active {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-rooms button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 .site-plan-key-tbd {
-  font-size: 0.54rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   color: var(--graphite-mute);
 }
@@ -1320,7 +1947,7 @@ html[data-experience='siteline'] #root {
 .site-plan-sheet-code {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1329,7 +1956,7 @@ html[data-experience='siteline'] #root {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
   font-style: normal;
-  font-size: 1.25rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   color: var(--graphite);
   overflow-wrap: anywhere;
@@ -1337,7 +1964,7 @@ html[data-experience='siteline'] #root {
 .site-plan-sheet-lead {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
@@ -1350,7 +1977,7 @@ html[data-experience='siteline'] #root {
 .site-plan-doors-label {
   margin: 0 0 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1367,9 +1994,9 @@ html[data-experience='siteline'] #root {
   display: inline-flex;
   padding: 0.4rem 0.1rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
-  color: var(--signal);
+  color: var(--signal-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1399,7 +2026,7 @@ html[data-experience='siteline'] #root {
   border-bottom: 1px solid var(--line);
   border-top: 2px solid var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.1em;
   background: var(--paper);
 }
@@ -1413,13 +2040,13 @@ html[data-experience='siteline'] #root {
   color: var(--graphite);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
 }
 .site-print-drawer-doc {
   color: var(--graphite-mute);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
 }
 .site-print-drawer-actions {
   display: flex;
@@ -1448,6 +2075,14 @@ html[data-experience='siteline'] #root {
 }
 
 @media print {
+  /* The allowlist is the whole mechanism, so anything new on the sheet has to
+     be added here or it prints over the résumé. `.site-block` covers the rail,
+     the chrome, the title block and the panels in one, but they stay listed:
+     in plan mode the wrapper leaves no box and hides nothing. */
+  .site-block,
+  .site-keynotes,
+  .site-field,
+  .site-end,
   .site-canvas,
   .site-rail,
   .site-chrome,
@@ -1459,6 +2094,10 @@ html[data-experience='siteline'] #root {
   .site-anno,
   .site-print-drawer-bar,
   .site-skip {
+    display: none !important;
+  }
+  /* The trim line is the screen sheet's edge, not the paper's. */
+  .site-app[data-sheet='drawn']::after {
     display: none !important;
   }
   .site-app,
@@ -1489,8 +2128,7 @@ html[data-experience='siteline'] #root {
     gap: 0.35rem;
   }
   .site-chrome-langs button,
-  .site-chrome-theme,
-  .site-chrome-print {
+  .site-chrome-theme {
     min-height: 2.5rem;
     min-width: 2.5rem;
     padding: 0.45rem 0.55rem;
