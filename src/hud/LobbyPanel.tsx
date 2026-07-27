@@ -26,8 +26,8 @@ export function LobbyPanel() {
       {/* The kicker said SITE 009 · SALIERI · REVISION B, which the rail's
           brand card says 150 px below it and the boot stamp said 600 px above
           it — the same four facts, three times, on one screen. */}
-      <h2 className="site-lobby-title">The Architecture of Software</h2>
-      <p className="site-lobby-sub">Software is not written. It is constructed.</p>
+      <h2 className="site-lobby-title">{t.siteTitle}</h2>
+      <p className="site-lobby-sub">{t.doctrine}</p>
       {/* Degree, record, and the two calls to action have moved (REVISION C).
           The qualification is a top-six fixation in the first six seconds, so
           it belongs in the stamp with the name rather than four plates away;

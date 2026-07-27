@@ -209,4 +209,16 @@ export interface Strings {
   resumeDocPages: string;
   /** Standing lobby annotation — tells a first-timer the model is clickable. */
   lobbyHint: string;
+  /**
+   * The set's name, and the one sentence the whole building argues.
+   *
+   * These are the reading voice, not the stamp system — bible 07 gives the
+   * drafting hand its permanent English (`SITE 009`, `A-101 · CROWD`) and gives
+   * the reading hand to the visitor, in their language. They were literals in
+   * three separate files until now, so a Korean or Japanese visitor met the
+   * largest text in the building in English, framed by chrome that had
+   * localized correctly around it.
+   */
+  siteTitle: string;
+  doctrine: string;
 }

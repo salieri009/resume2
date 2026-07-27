@@ -14,7 +14,7 @@ import {
   STATION_AZIMUTH,
   TOWER_MID,
 } from '../scene/datum';
-import { isMeasured, useField } from '../scene/field';
+import { drawableHeight, isMeasured, useField } from '../scene/field';
 import { DUR, EASE_SITE } from '../scene/motion';
 import { stopIndexOf, stopsOf } from '../scene/stops';
 
@@ -215,8 +215,8 @@ function stationFor(preset: ViewPreset, subStop: number): Station {
  * frame holds architecture or holds one object, and therefore which register
  * the scene draws itself in. See `scene/legibility.ts`.
  */
-export function stationScale(preset: ViewPreset, fieldH: number, subStop = 0): number {
-  return fieldH / stationFor(preset, subStop).fitHeight;
+export function stationScale(preset: ViewPreset, drawableH: number, subStop = 0): number {
+  return drawableH / stationFor(preset, subStop).fitHeight;
 }
 
 
@@ -291,8 +291,13 @@ export function OrthoRig({ preset, reducedMotion, subStop = 0 }: OrthoRigProps) 
      picking up the new rectangle on its next frame is the whole point. */
   const frustumRef = useRef(applyFrustum);
   frustumRef.current = applyFrustum;
-  /** Metres of drawing the frame holds — the field's height, once measured. */
-  const frameH = isMeasured(field) ? field.h : viewportH;
+  /**
+   * Metres of drawing the frame holds — the field's height, or as much of it as
+   * a field this narrow can actually show. See `drawableHeight`: a drawing fits
+   * to the smaller of the two ratios, and this one used to fit to the height
+   * alone and run off the sheet's left edge whenever the keynote column opened.
+   */
+  const frameH = drawableHeight(field, viewportH);
   /* The tween reads the height at the moment it starts; resizing must not be a
      reason to restart a station move (see the resize effect below). */
   const heightRef = useRef(frameH);

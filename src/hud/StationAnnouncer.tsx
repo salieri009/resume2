@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FLOORS, tagOf } from '../building/program';
 import { useSite } from '../building/SiteContext';
-
-/** The site's fixed inscription — English, carved, never localized (bible L0). */
-const SITE_TITLE = 'The Architecture of Software';
+import { STRINGS } from '../data/strings';
 
 /**
  * Travel, said out loud.
@@ -26,7 +24,8 @@ const SITE_TITLE = 'The Architecture of Software';
  * which is where a visitor who just asked for a room actually wants to be.
  */
 export function StationAnnouncer() {
-  const { floor, room, phase } = useSite();
+  const { floor, room, phase, lang } = useSite();
+  const t = STRINGS[lang];
   const [message, setMessage] = useState('');
   const first = useRef(true);
 
@@ -53,14 +52,17 @@ export function StationAnnouncer() {
 
   useEffect(() => {
     // The document title is the other half of the same channel: it is what a
-    // screen reader reads on a browser Back, and what a bookmark keeps.
+    // screen reader reads on a browser Back, and what a bookmark keeps — so it
+    // follows `documentElement.lang`, which SiteContext has already set. The
+    // sheet number and END OF SET stay English: they are stamps (bible 07), and
+    // a stamp travels between offices unchanged.
     document.title =
       phase === 'end'
-        ? `End of set — ${SITE_TITLE}`
+        ? `END OF SET — ${t.siteTitle}`
         : phase === 'room' && room !== 'lobby'
-          ? `${tagOf(room)} — ${SITE_TITLE}`
-          : SITE_TITLE;
-  }, [room, phase]);
+          ? `${tagOf(room)} — ${t.siteTitle}`
+          : t.siteTitle;
+  }, [room, phase, t.siteTitle]);
 
   return (
     <p className="site-sr-only" role="status" aria-live="polite">

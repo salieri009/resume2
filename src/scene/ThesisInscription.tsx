@@ -6,9 +6,14 @@ import { STRINGS } from '../data/strings';
 import type { Lang } from '../data/types';
 import { usePalette } from './palette';
 
-/** The site's fixed inscription — English, carved, never localized. */
-const SITE_TITLE = 'The Architecture of Software';
-const DOCTRINE = 'Software is not written. It is constructed.';
+/**
+ * The reading voice's serif, with the companions bible 07 promises hangul and
+ * kanji. The carved lines localize now, and a stack that ends at `serif` hands
+ * CJK to whatever the OS keeps for the generic family — which is not a quiet
+ * humanist face on any platform, and on a 44 px engraving that shows.
+ */
+const DISPLAY = '"Iowan Old Style", Palatino, "Noto Serif KR", "Noto Serif JP", Georgia, serif';
+const BODY = '"Source Serif 4", "Noto Serif KR", "Noto Serif JP", Georgia, serif';
 
 /** Char-wrap for CJK, word-wrap otherwise (mirrors the roof plate). */
 function wrapText(
@@ -79,18 +84,21 @@ function useThesisMap(ghost = false): THREE.CanvasTexture {
     ctx.fillText(`SITE 009 · ${PROFILE.alias} · ENTRANCE`, padX, y);
     y += 54;
 
-    ctx.fillStyle = ink;
-    ctx.font = '600 44px "Iowan Old Style", Palatino, Georgia, serif';
-    ctx.fillText(SITE_TITLE, padX, y);
-    y += 42;
+    const maxW = w - padX * 2;
 
-    ctx.font = 'italic 23px "Source Serif 4", Georgia, serif';
-    ctx.fillText(DOCTRINE, padX, y);
-    y += 44;
+    ctx.fillStyle = ink;
+    ctx.font = `600 44px ${DISPLAY}`;
+    /* Wrapped rather than drawn flat, now that the line is a translation: the
+       English title measures 616 px of the 664 available and any tenant longer
+       than it used to run off the resin instead of onto a second course. */
+    y = wrapText(ctx, t.siteTitle, padX, y, maxW, 42, lang);
+
+    ctx.font = `italic 23px ${BODY}`;
+    y = wrapText(ctx, t.doctrine, padX, y, maxW, 44, lang);
 
     ctx.fillStyle = mute;
-    ctx.font = '19px "Source Serif 4", Georgia, serif';
-    y = wrapText(ctx, t.tagline, padX, y, w - padX * 2, 26, lang);
+    ctx.font = `19px ${BODY}`;
+    y = wrapText(ctx, t.tagline, padX, y, maxW, 26, lang);
     y += 22;
 
     ctx.fillStyle = ink;
@@ -102,7 +110,17 @@ function useThesisMap(ghost = false): THREE.CanvasTexture {
     map.anisotropy = 4;
     map.needsUpdate = true;
     return map;
-  }, [ghost, lang, pal.graphite, pal.ink, pal.mute, pal.resin, t.tagline]);
+  }, [
+    ghost,
+    lang,
+    pal.graphite,
+    pal.ink,
+    pal.mute,
+    pal.resin,
+    t.doctrine,
+    t.siteTitle,
+    t.tagline,
+  ]);
 
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;

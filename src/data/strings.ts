@@ -85,6 +85,8 @@ const SHARED = {
     resumeDocLabel: 'Résumé — Jungwook Van',
     resumeDocPages: '2 pages · A4',
     lobbyHint: 'PICK A SHEET · OR A ROOM ON THE MODEL',
+    siteTitle: 'The Architecture of Software',
+    doctrine: 'Software is not written. It is constructed.',
   },
   ko: {
     navProjects: '프로젝트',
@@ -170,6 +172,11 @@ const SHARED = {
     resumeDocLabel: '이력서 — 반정욱',
     resumeDocPages: '2매 · A4',
     lobbyHint: '도면 목록에서 고르거나 · 모형의 방을 선택',
+    siteTitle: '소프트웨어의 건축',
+    /* 부정하고 나서 단언하는 두 문장의 리듬이 원문의 전부라, 직역보다 그
+       리듬을 지켰다 — "쓰이지 않는다/지어진다"보다 "쓰는 것이 아니다/짓는
+       것이다"가 한국어에서 같은 무게로 선다. */
+    doctrine: '소프트웨어는 쓰는 것이 아니다. 짓는 것이다.',
   },
   ja: {
     navProjects: 'プロジェクト',
@@ -255,6 +262,8 @@ const SHARED = {
     resumeDocLabel: '履歴書・職務経歴書 — 潘政煜',
     resumeDocPages: '2枚 · A4',
     lobbyHint: '図面リストから選ぶ · または模型の部屋を選択',
+    siteTitle: 'ソフトウェアの建築',
+    doctrine: 'ソフトウェアは書くものではない。建てるものだ。',
   },
 } as const;
 

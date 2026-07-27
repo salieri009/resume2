@@ -13,7 +13,7 @@ import { STRINGS } from '../data/strings';
 import { useSite } from '../building/SiteContext';
 import { OrthoRig, presetForRoom, stationScale } from '../camera/OrthoRig';
 import { ROOF_FOG } from './datum';
-import { FieldProvider, isMeasured, WHOLE_CANVAS, type FieldRect } from './field';
+import { drawableHeight, FieldProvider, WHOLE_CANVAS, type FieldRect } from './field';
 import { readingFactor, ReadingProvider, ScaleProvider } from './legibility';
 import {
   BootController,
@@ -254,9 +254,13 @@ export function SiteRoot({ webgl }: SiteRootProps) {
   }, []);
 
   /* The register is a property of the *drawing*, so it scales with the field's
-     height, not the window's. */
+     height, not the window's — and with the width when the width is what is
+     actually limiting the drawing (see `drawableHeight`). Reading the same
+     number the camera reads is the point: a narrow field draws the building
+     smaller, and a register that missed that would flip to reading scale for a
+     station the visitor is seeing at drawing scale. */
   const scale = useMemo(
-    () => stationScale(preset, isMeasured(field) ? field.h : viewportH),
+    () => stationScale(preset, drawableHeight(field, viewportH)),
     [preset, field, viewportH],
   );
   const reading = useMemo(() => readingFactor(scale), [scale]);

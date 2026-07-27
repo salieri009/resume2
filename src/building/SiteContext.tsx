@@ -79,8 +79,38 @@ function initialReduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/**
+ * The three widths at which the sheet changes what it is, in one place.
+ *
+ * The fold and the keynote column used to be the same number, spelled twice —
+ * `min-width: 1101px` here and `max-width: 1100px` in the stylesheet, agreeing
+ * exactly and by hand. The failure mode if they ever disagreed by a pixel was
+ * silent and total: React renders `<aside class="site-keynotes">` *and* skips
+ * the in-block copy of the index, while CSS sets `.site-keynotes { display:
+ * none }` — so the sheet index disappears with no fallback, which is the one
+ * plate REVISION C exists to show.
+ *
+ * They are also two different questions, and answering both with 1100 cost the
+ * drawing. Measured across the band:
+ *
+ *     1100 px, folded   field 1067 × 471   →  15.7 px/m   (the tower is 251 px)
+ *     1000 px, column   field  631 × 768   →  25.6 px/m
+ *     1101 px, keynotes field  459 × 767   →  25.6 px/m
+ *
+ * A 24 m tower on an 8 × 6 footprint is about 1 : 2.7 in projection: it wants
+ * height, and the fold spends the sheet's height on a title-block band while
+ * handing the drawing a landscape hole it fills to a quarter of the width. The
+ * fold now happens where the *column* actually stops fitting rather than where
+ * the third column starts, which gives the 901–1100 band a drawing 63% larger
+ * at the cost of a title block that scrolls — and since REVISION C the column
+ * is one scroll region with the stamp pinned, so scrolling is what it does.
+ */
+export const PLAN_MAX = 767;
+export const FOLD_MAX = 900;
+export const KEYNOTE_MIN = 1101;
+
 function initialPrefer2d(): boolean {
-  return window.matchMedia('(max-width: 767px)').matches;
+  return window.matchMedia(`(max-width: ${PLAN_MAX}px)`).matches;
 }
 
 /**
@@ -93,7 +123,7 @@ function initialPrefer2d(): boolean {
  * duplicate id in the markup — the duplication this pass exists to remove.
  */
 function initialWideSheet(): boolean {
-  return window.matchMedia('(min-width: 1101px)').matches;
+  return window.matchMedia(`(min-width: ${KEYNOTE_MIN}px)`).matches;
 }
 
 export function SiteProvider({ children }: { children: ReactNode }) {
@@ -122,14 +152,14 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   floorRef.current = floor;
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(`(max-width: ${PLAN_MAX}px)`);
     const onChange = () => setPrefer2d(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1101px)');
+    const mq = window.matchMedia(`(min-width: ${KEYNOTE_MIN}px)`);
     const onChange = () => setWideSheet(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -138,11 +168,6 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.experience = 'siteline';
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      /* private */
-    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? PAPER : INK);
   }, [theme]);
@@ -221,7 +246,22 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, [bootDone, applyAddress]);
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
-  const setTheme = useCallback((t: Theme) => setThemeState(t), []);
+  /**
+   * Written here rather than in the effect above, because the stored value has
+   * to mean "the visitor chose this print" and not merely "this is the print
+   * they were shown". The boot script now falls back to `prefers-color-scheme`,
+   * and persisting that on mount would have frozen the first visit's system
+   * setting forever — the OS preference consulted exactly once, then overridden
+   * by a preference the visitor never expressed.
+   */
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t);
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {
+      /* private */
+    }
+  }, []);
 
   const finishBoot = useCallback(() => {
     setBootDone(true);

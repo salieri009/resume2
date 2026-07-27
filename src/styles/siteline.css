@@ -6,10 +6,48 @@
   --graphite: #2a2c2e;
   --graphite-mute: #6b6e72;
   --signal: #2f6bff; /* constitution token — interaction only */
+  /* The same pen, legible as lettering.
+     `--signal` is drawn at 3.98:1 on paper. As a *line* that clears WCAG's 3:1
+     for a non-text mark, so every border, rule, outline and wash keeps it. As
+     *text* it fails AA (4.5:1) — and it is the hover / active / current colour
+     of roughly twenty rules on the canonical print, i.e. every interactive
+     state a visitor reaches on the default theme. This is that hue taken three
+     steps down to 5.44:1 on paper and 4.95:1 on its own 12% wash: still the
+     checker's blue, now readable. The INK print's signal already measures 6:1
+     against the ink ground, so there it is the same colour. */
+  --signal-text: #2557d6;
   --concrete: #c8c4bc;
   --resin: #e8e6e1;
   --alum: #a8adb4;
   --line: #d0cec8;
+  /* The scale, made absolute (bible 07).
+     "Stamp < label < body < title. Nothing else exists; if a text cannot find
+     its size in four steps, the text is wrong." Measured before this pass, the
+     stylesheet held twenty-five distinct font-sizes and no type token at all —
+     every size written as a literal at its own call site, with pairs like
+     0.58/0.60 and 0.80/0.82 that no reader can tell apart and no author can
+     keep straight. The four steps below are the clusters that were already
+     carrying the sheet (0.62 × 13, 0.82 × 8, 0.72, 1.25); the other twenty-one
+     values were drift and are gone.
+
+     Title is the one step that grows: the drawn sheet had no display size
+     anywhere — its whole range was 8.6 px to 20 px, while the plan fallback,
+     which is the *reduced* experience, opened at 38 px. Rank inside this step
+     is carried by weight, case and tracking, the way a title block does it,
+     not by a fifth size. */
+  --t-stamp: 0.62rem;
+  --t-label: 0.72rem;
+  --t-body: 0.82rem;
+  --t-title: clamp(1.05rem, 1.5vw, 1.35rem);
+  /* The three exceptions, named so that they can be counted.
+     `--t-cover` is the plan fallback's masthead — that sheet is a cover, not a
+     drawing field, and a cover's title is its own register. `--t-mark` is the
+     in-scene caption plate, which is drawn over the model through drei's `Html`
+     and must hold a constant *pixel* size against a camera that zooms, so it
+     cannot be on a rem scale at all. */
+  --t-cover: clamp(1.55rem, 6vw, 2.35rem);
+  --t-mark: 9px;
+  --t-mark-sub: 8px;
   --ease-site: cubic-bezier(0.22, 1, 0.36, 1);
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Consolas, monospace;
@@ -21,6 +59,8 @@
   --graphite: #e6e4df;
   --graphite-mute: #9a9ca0;
   --signal: #4d8dff;
+  /* 6:1 on the ink ground unaided — the negative print needs no second pen. */
+  --signal-text: #4d8dff;
   --concrete: #3a3c40;
   --resin: #1a1b1d;
   --alum: #6a7078;
@@ -81,8 +121,12 @@ html[data-experience='siteline'] #root {
   top: 0;
   z-index: 100;
   padding: 0.5rem 0.75rem;
-  background: var(--signal);
-  color: #fff;
+  /* White on the raw signal measured 4.5:1 on paper and 3.2:1 in the INK print
+     — the first control a keyboard visitor ever reaches, failing AA on one of
+     the two themes. The sheet's own ground reads against both signals (5.44:1
+     and 6:1), and it is the more honest pairing anyway: paper on the pen. */
+  background: var(--signal-text);
+  color: var(--paper);
 }
 .site-skip:focus {
   left: 0.75rem;
@@ -121,7 +165,7 @@ html[data-experience='siteline'] #root {
   /* Paper chip so drafting labels stay legible over busy mesh / glass */
   padding: 3px 6px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--t-mark);
   letter-spacing: 0.09em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -139,7 +183,7 @@ html[data-experience='siteline'] #root {
   border-top: 0;
 }
 .site-caption--note {
-  color: var(--signal);
+  color: var(--signal-text);
   border-color: color-mix(in srgb, var(--signal) 55%, transparent);
   border-left: 2px solid var(--signal);
   padding-left: 6px;
@@ -171,7 +215,7 @@ html[data-experience='siteline'] #root {
 }
 .site-caption--wrap span:not(:first-child) {
   font-weight: 400;
-  font-size: 8px;
+  font-size: var(--t-mark-sub);
   letter-spacing: 0.05em;
   opacity: 0.88;
   border-top: 0;
@@ -214,7 +258,7 @@ html[data-experience='siteline'] #root {
 }
 .site-end-stamp {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--t-label);
   letter-spacing: 0.14em;
   color: var(--graphite);
   padding: 0.45rem 0.75rem;
@@ -272,9 +316,15 @@ html[data-experience='siteline'] #root {
   pointer-events: none;
 }
 
-/* No keynotes, no column: the drawing takes the whole width back. */
+/* No keynotes, no column: the drawing takes the whole width back. React is the
+   authority on whether the column exists (`wideSheet`, gated at `KEYNOTE_MIN`),
+   so the attribute it writes is what hides it — never a second media query that
+   could drift out of step with the one deciding whether it was rendered. */
 .site-app[data-keynotes='off'] {
   --field-left: var(--sheet-pad);
+}
+.site-app[data-keynotes='off'] .site-keynotes {
+  display: none;
 }
 
 /* The keynote column — the sheet index, at the drawing's own eye level. */
@@ -394,8 +444,16 @@ html[data-experience='siteline'] #root {
   transform: none;
 }
 
-/* The fold. Two columns of paper become two rows of it. */
-@media (max-width: 1100px) {
+/* The fold. Two columns of paper become two rows of it.
+   ─────────────────────────────────────────────────────────────────────────────
+   THIS WIDTH IS DECLARED TWICE. It must equal `FOLD_MAX` in
+   `src/building/SiteContext.tsx`. Below it the sheet folds and the drawing
+   takes the top band; above it the title block is a side column and the field
+   is the portrait rectangle a 1 : 2.7 tower actually wants. Change both or
+   neither — a fold that disagrees with the constant puts the title block in a
+   row while the geometry still reserves a column for it.
+   ───────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
   .site-app {
     /* A folded sheet gives the title block a deeper strip than a side column
        needs to be wide — it has to hold the same four cells in a third of the
@@ -474,7 +532,7 @@ html[data-experience='siteline'] #root {
   /* Same 26rem floor as the column — a folded sheet is not a reason for the
      crown row to stop being a target, so the cell scrolls instead. */
   .site-app[data-sheet='drawn'] .site-rail-gauge {
-    font-size: 0.6rem;
+    font-size: var(--t-stamp);
   }
   .site-app[data-sheet='drawn'] .site-main {
     flex: 1 1 auto;
@@ -490,9 +548,9 @@ html[data-experience='siteline'] #root {
   max-width: min(28rem, calc(100vw - 2rem));
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--signal);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.08em;
   text-align: center;
   background: color-mix(in srgb, var(--paper) 96%, transparent);
@@ -509,7 +567,7 @@ html[data-experience='siteline'] #root {
   flex-direction: column;
   gap: 0.15rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   line-height: 1.25;
   color: var(--graphite-mute);
@@ -564,7 +622,7 @@ html[data-experience='siteline'] #root {
   padding: 0.5rem 0.65rem 0.55rem;
   border-top: 2px solid var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   line-height: 1.35;
   pointer-events: none;
@@ -580,15 +638,25 @@ html[data-experience='siteline'] #root {
    seconds lands on six items and three of them are here, so they are set in
    descending weight — name, specialization, qualification — rather than the
    single muted 0.62 rem this whole field used to share. */
+/* The top step, and the loudest thing on the sheet.
+   REVISION C set out to stop the sheet spending a recruiter's six seconds on a
+   slogan, and half-landed: it moved the name above the thesis in reading order
+   but left it at 0.92 rem against the thesis's 1.15 rem, so the slogan was
+   still 25% larger than the person. Both now sit in the title step; the name
+   takes the step's weight, case and tracking, which is how a title block ranks
+   an architect against a project name — not with a fifth size. */
 .site-titleblock-name {
-  font-size: 0.92rem;
-  letter-spacing: 0.16em;
+  margin: 0;
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite);
 }
 .site-titleblock-role {
   margin-top: 0.15rem;
-  font-size: 0.7rem;
+  font-size: var(--t-label);
   letter-spacing: 0.1em;
   color: var(--graphite);
 }
@@ -596,7 +664,7 @@ html[data-experience='siteline'] #root {
   margin-top: 0.35rem;
   padding-top: 0.35rem;
   border-top: 1px solid var(--line);
-  font-size: 0.6rem;
+  font-size: var(--t-stamp);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
@@ -613,11 +681,6 @@ html[data-experience='siteline'] #root {
   width: 100%;
   margin-top: 0.5rem;
 }
-/* Two of them would be two ways to do one thing. The corner button stays for
-   the plan sheet, which has no title block to carry it. */
-.site-app[data-sheet='drawn'] .site-chrome-print {
-  display: none;
-}
 .site-titleblock-links a {
   pointer-events: auto;
   /* 14 px tall as authored. These are a row of controls, not links inside a
@@ -632,13 +695,13 @@ html[data-experience='siteline'] #root {
   transition: color 0.2s var(--ease-site), border-color 0.2s var(--ease-site);
 }
 .site-titleblock-links a:hover {
-  color: var(--signal);
+  color: var(--signal-text);
   border-bottom-color: var(--signal);
 }
 .site-titleblock-links a:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 
 /* Chrome */
@@ -651,7 +714,7 @@ html[data-experience='siteline'] #root {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
 }
 .site-chrome-langs {
@@ -660,8 +723,7 @@ html[data-experience='siteline'] #root {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
 .site-chrome-langs button,
-.site-chrome-theme,
-.site-chrome-print {
+.site-chrome-theme {
   appearance: none;
   background: transparent;
   border: none;
@@ -673,23 +735,20 @@ html[data-experience='siteline'] #root {
   transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site);
 }
 .site-chrome-langs button:hover,
-.site-chrome-theme:hover,
-.site-chrome-print:hover {
+.site-chrome-theme:hover {
   color: var(--graphite);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
 }
 .site-chrome-langs button.is-active {
-  color: var(--signal);
+  color: var(--signal-text);
   background: color-mix(in srgb, var(--paper) 82%, var(--signal) 18%);
 }
-.site-chrome-theme,
-.site-chrome-print {
+.site-chrome-theme {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 94%, transparent);
 }
 .site-chrome-langs button:focus-visible,
-.site-chrome-theme:focus-visible,
-.site-chrome-print:focus-visible {
+.site-chrome-theme:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
 }
@@ -738,7 +797,7 @@ html[data-experience='siteline'] #root {
 .site-rail-title {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -746,7 +805,7 @@ html[data-experience='siteline'] #root {
 .site-rail-code {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   color: var(--graphite-mute);
 }
@@ -803,7 +862,7 @@ html[data-experience='siteline'] #root {
   cursor: pointer;
   color: var(--graphite-mute);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.06em;
   text-align: left;
   overflow: hidden;
@@ -836,7 +895,7 @@ html[data-experience='siteline'] #root {
 }
 .site-rail-id {
   min-width: 1.5rem;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 
 /* Grade. The one line on the gauge that is not a floor — it is the sheet, and
@@ -857,7 +916,7 @@ html[data-experience='siteline'] #root {
   transform: translateY(-100%);
   padding-bottom: 0.1rem;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite-mute);
   pointer-events: none;
@@ -926,7 +985,7 @@ html[data-experience='siteline'] #root {
   border: 1px solid var(--line);
   border-top: none;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite-mute);
 }
@@ -965,7 +1024,7 @@ html[data-experience='siteline'] #root {
 .site-lobby-kicker {
   margin: 0 0 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -973,13 +1032,15 @@ html[data-experience='siteline'] #root {
 .site-lobby-title {
   margin: 0;
   font-family: var(--font-display);
-  /* Was clamp(1.55rem, 3vw, 2.2rem) — the largest type anywhere on the sheet,
-     spent on a slogan while the architect's name sat at 0.62 rem four plates
-     above it. The thesis is still the site's premise and still the first thing
-     the boot inks; it is no longer the loudest thing a recruiter sees. */
-  font-size: 1.15rem;
-  line-height: 1.2;
-  font-weight: 600;
+  /* Was clamp(1.55rem, 3vw, 2.2rem), then 1.15 rem — twice over the largest
+     type on the sheet, spent on a slogan while the architect's name sat below
+     it. Both now share the title step and the ranking is carried the way a
+     title block carries it: the name is uppercase, tracked and semibold, the
+     thesis is the reading voice at its normal weight. The premise is still the
+     first thing the boot inks; it is no longer the first thing read. */
+  font-size: var(--t-title);
+  line-height: 1.25;
+  font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--graphite);
 }
@@ -987,7 +1048,7 @@ html[data-experience='siteline'] #root {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
   color: var(--graphite-mute);
-  font-size: 0.92rem;
+  font-size: var(--t-body);
 }
 .site-plan-actions {
   display: flex;
@@ -1011,13 +1072,13 @@ html[data-experience='siteline'] #root {
 }
 .site-spec-pair-p {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   color: var(--graphite);
 }
 .site-spec-pair-s {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.8rem;
+  font-size: var(--t-body);
   color: var(--graphite-mute);
 }
 .site-spec-next {
@@ -1028,7 +1089,7 @@ html[data-experience='siteline'] #root {
 .site-lobby-role {
   margin: 0.7rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite);
@@ -1038,7 +1099,7 @@ html[data-experience='siteline'] #root {
 }
 .site-lobby-tag {
   margin: 0.75rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.4;
   color: var(--graphite);
 }
@@ -1059,7 +1120,7 @@ html[data-experience='siteline'] #root {
   align-items: center;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1070,18 +1131,18 @@ html[data-experience='siteline'] #root {
 }
 .site-lobby-more > summary:hover,
 .site-lobby-more > summary:focus-visible {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-lobby-about {
   margin: 0.45rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
 .site-lobby-name {
   margin: 0.55rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
   color: var(--graphite-mute);
 }
@@ -1108,7 +1169,7 @@ html[data-experience='siteline'] #root {
 .site-work-head {
   margin: 0 0 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   font-weight: 400;
   letter-spacing: 0.16em;
   color: var(--graphite-mute);
@@ -1153,13 +1214,13 @@ html[data-experience='siteline'] #root {
 }
 .site-work-code {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-work-badge {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   color: var(--graphite-mute);
   white-space: nowrap;
@@ -1168,7 +1229,7 @@ html[data-experience='siteline'] #root {
   display: block;
   margin-top: 0.12rem;
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.25;
   color: var(--graphite);
 }
@@ -1176,7 +1237,7 @@ html[data-experience='siteline'] #root {
   display: block;
   margin-top: 0.15rem;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.06em;
   line-height: 1.4;
   color: var(--graphite-mute);
@@ -1210,7 +1271,7 @@ html[data-experience='siteline'] #root {
   border: 1px solid transparent;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite-mute);
   transition: color 0.2s var(--ease-site), background 0.2s var(--ease-site),
@@ -1258,7 +1319,7 @@ html[data-experience='siteline'] #root {
 .site-spec-sheet {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1266,13 +1327,13 @@ html[data-experience='siteline'] #root {
 .site-spec-title {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   color: var(--graphite);
 }
 .site-spec-sub {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--t-body);
   color: var(--graphite-mute);
 }
 .site-spec-close {
@@ -1281,7 +1342,7 @@ html[data-experience='siteline'] #root {
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   color: var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   padding: 0.35rem 0.5rem;
   cursor: pointer;
@@ -1291,7 +1352,7 @@ html[data-experience='siteline'] #root {
 .site-spec-close:hover,
 .site-spec-close:focus-visible {
   border-color: var(--signal);
-  color: var(--signal);
+  color: var(--signal-text);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
 }
 .site-spec-close:focus-visible {
@@ -1301,12 +1362,12 @@ html[data-experience='siteline'] #root {
 .site-spec-lead,
 .site-spec-overview {
   margin: 0.9rem 0 0;
-  font-size: 0.88rem;
+  font-size: var(--t-body);
   line-height: 1.5;
 }
 .site-spec-overview {
   color: var(--graphite-mute);
-  font-size: 0.82rem;
+  font-size: var(--t-body);
 }
 /* Vitals as an F3 tabular spec — key | value rows, hairline-ruled */
 .site-spec-meta {
@@ -1325,22 +1386,22 @@ html[data-experience='siteline'] #root {
   margin: 0;
   padding-top: 0.12rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   color: var(--graphite-mute);
   text-transform: uppercase;
 }
 .site-spec-meta dd {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.4;
   color: var(--graphite);
   overflow-wrap: anywhere;
 }
 .site-spec-meta a {
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
 }
@@ -1394,19 +1455,19 @@ html[data-experience='siteline'] #root {
 .site-spec-card-trade {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite);
 }
 .site-spec-card--door .site-spec-card-trade {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-spec--roof .site-spec-card--door {
   padding: 0.55rem 0.75rem;
 }
 .site-spec-card-body {
   margin: 0.4rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.45;
   color: var(--graphite);
 }
@@ -1414,7 +1475,7 @@ html[data-experience='siteline'] #root {
 .site-spec-card-gauge {
   margin: 0.35rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
   line-height: 1.4;
   color: var(--graphite-mute);
@@ -1431,9 +1492,9 @@ html[data-experience='siteline'] #root {
   min-height: 2.25rem;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 96%, transparent);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   text-decoration: none;
   cursor: pointer;
@@ -1443,7 +1504,7 @@ html[data-experience='siteline'] #root {
 .site-spec-serve:focus-visible {
   border-color: var(--signal);
   background: color-mix(in srgb, var(--paper) 88%, var(--signal) 12%);
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-spec-serve:focus-visible {
   outline: 1px solid var(--signal);
@@ -1480,7 +1541,7 @@ html[data-experience='siteline'] #root {
   justify-content: center;
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--t-body);
   color: var(--graphite);
 }
 .site-riser-main {
@@ -1496,7 +1557,7 @@ html[data-experience='siteline'] #root {
   margin: 0;
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   letter-spacing: 0.05em;
   color: var(--graphite);
 }
@@ -1504,7 +1565,7 @@ html[data-experience='siteline'] #root {
   margin: 0;
   flex: none;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--t-label);
   letter-spacing: 0.02em;
   color: var(--graphite);
   white-space: nowrap;
@@ -1512,14 +1573,14 @@ html[data-experience='siteline'] #root {
 .site-riser-desc {
   margin: 0.35rem 0 0;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite);
 }
 .site-riser-tools {
   margin: 0.3rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: var(--t-label);
   letter-spacing: 0.02em;
   line-height: 1.5;
   color: var(--graphite-mute);
@@ -1533,9 +1594,9 @@ html[data-experience='siteline'] #root {
   min-height: 2.1rem;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 96%, transparent);
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.06em;
   white-space: nowrap;
   text-decoration: none;
@@ -1555,13 +1616,13 @@ html[data-experience='siteline'] #root {
 .site-spec-bullets {
   margin: 0.9rem 0 0;
   padding-left: 1.1rem;
-  font-size: 0.82rem;
+  font-size: var(--t-body);
   line-height: 1.45;
 }
 .site-spec-label {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1587,9 +1648,9 @@ html[data-experience='siteline'] #root {
      asks for in both axes. */
   min-width: 1.5rem;
   justify-content: center;
-  color: var(--signal);
+  color: var(--signal-text);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
 }
@@ -1615,17 +1676,20 @@ html[data-experience='siteline'] #root {
   background: var(--graphite);
   color: var(--paper);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.08em;
   text-decoration: none;
   cursor: pointer;
   transition: background 0.25s var(--ease-site), color 0.25s var(--ease-site), border-color 0.25s var(--ease-site);
 }
+/* Filled with the readable pen for the same reason the skip link is: white on
+   the raw signal is 4.5:1 on paper and 3.2:1 in INK, and this is the résumé
+   button — the one control the whole hiring pass exists to deliver. */
 .site-btn:hover,
 .site-btn:focus-visible {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: #fff;
+  background: var(--signal-text);
+  border-color: var(--signal-text);
+  color: var(--paper);
 }
 .site-btn:focus-visible {
   outline: 1px solid var(--signal);
@@ -1638,9 +1702,9 @@ html[data-experience='siteline'] #root {
 }
 .site-btn-ghost:hover,
 .site-btn-ghost:focus-visible {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: #fff;
+  background: var(--signal-text);
+  border-color: var(--signal-text);
+  color: var(--paper);
 }
 
 /* Plan fallback */
@@ -1668,7 +1732,7 @@ html[data-experience='siteline'] #root {
 .site-plan-kicker {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1678,7 +1742,7 @@ html[data-experience='siteline'] #root {
   font-family: var(--font-display);
   font-style: normal;
   font-weight: 600;
-  font-size: clamp(1.55rem, 6vw, 2.35rem);
+  font-size: var(--t-cover);
   line-height: 1.05;
   letter-spacing: -0.01em;
   color: var(--graphite);
@@ -1687,7 +1751,7 @@ html[data-experience='siteline'] #root {
 .site-plan-thesis {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--t-title);
   line-height: 1.4;
   color: var(--graphite-mute);
 }
@@ -1706,7 +1770,7 @@ html[data-experience='siteline'] #root {
 .site-plan-spec dt {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   color: var(--graphite-mute);
   padding-top: 0.15rem;
@@ -1714,7 +1778,7 @@ html[data-experience='siteline'] #root {
 .site-plan-spec dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--t-label);
   line-height: 1.45;
   color: var(--graphite);
   overflow-wrap: anywhere;
@@ -1726,13 +1790,13 @@ html[data-experience='siteline'] #root {
   border-bottom: 1px solid var(--line);
 }
 .site-plan-spec dd a:hover {
-  color: var(--signal);
+  color: var(--signal-text);
   border-bottom-color: var(--signal);
 }
 .site-plan-spec dd a:focus-visible {
   outline: 1px solid var(--signal);
   outline-offset: 2px;
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-actions {
   display: flex;
@@ -1753,7 +1817,7 @@ html[data-experience='siteline'] #root {
 .site-plan-more > summary {
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1766,7 +1830,7 @@ html[data-experience='siteline'] #root {
   margin: 0.5rem 0 0;
   max-width: 36rem;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
@@ -1779,7 +1843,7 @@ html[data-experience='siteline'] #root {
 .site-plan-index-label {
   margin: 0 0 0.6rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1806,23 +1870,23 @@ html[data-experience='siteline'] #root {
 }
 .site-plan-key-id {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.06em;
   min-width: 2rem;
 }
 .site-plan-key-label {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
 }
 .site-plan-key-head:hover,
 .site-plan-key-head:focus-visible {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-floor.is-active .site-plan-key-id {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-rooms {
   list-style: none;
@@ -1842,7 +1906,7 @@ html[data-experience='siteline'] #root {
   padding: 0.2rem 0.1rem;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   color: var(--graphite-mute);
   white-space: nowrap;
   transition: color 0.2s var(--ease-site);
@@ -1852,14 +1916,14 @@ html[data-experience='siteline'] #root {
   color: var(--graphite);
 }
 .site-plan-key-rooms button.is-room-active {
-  color: var(--signal);
+  color: var(--signal-text);
 }
 .site-plan-key-rooms button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 .site-plan-key-tbd {
-  font-size: 0.54rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.08em;
   color: var(--graphite-mute);
 }
@@ -1883,7 +1947,7 @@ html[data-experience='siteline'] #root {
 .site-plan-sheet-code {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1892,7 +1956,7 @@ html[data-experience='siteline'] #root {
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
   font-style: normal;
-  font-size: 1.25rem;
+  font-size: var(--t-title);
   line-height: 1.2;
   color: var(--graphite);
   overflow-wrap: anywhere;
@@ -1900,7 +1964,7 @@ html[data-experience='siteline'] #root {
 .site-plan-sheet-lead {
   margin: 0.5rem 0 0;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--t-body);
   line-height: 1.5;
   color: var(--graphite-mute);
 }
@@ -1913,7 +1977,7 @@ html[data-experience='siteline'] #root {
 .site-plan-doors-label {
   margin: 0 0 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--graphite-mute);
@@ -1930,9 +1994,9 @@ html[data-experience='siteline'] #root {
   display: inline-flex;
   padding: 0.4rem 0.1rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--t-label);
   letter-spacing: 0.04em;
-  color: var(--signal);
+  color: var(--signal-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1962,7 +2026,7 @@ html[data-experience='siteline'] #root {
   border-bottom: 1px solid var(--line);
   border-top: 2px solid var(--graphite);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--t-label);
   letter-spacing: 0.1em;
   background: var(--paper);
 }
@@ -1976,13 +2040,13 @@ html[data-experience='siteline'] #root {
   color: var(--graphite);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  font-size: 0.62rem;
+  font-size: var(--t-stamp);
 }
 .site-print-drawer-doc {
   color: var(--graphite-mute);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 0.58rem;
+  font-size: var(--t-stamp);
 }
 .site-print-drawer-actions {
   display: flex;
@@ -2064,8 +2128,7 @@ html[data-experience='siteline'] #root {
     gap: 0.35rem;
   }
   .site-chrome-langs button,
-  .site-chrome-theme,
-  .site-chrome-print {
+  .site-chrome-theme {
     min-height: 2.5rem;
     min-width: 2.5rem;
     padding: 0.45rem 0.55rem;
